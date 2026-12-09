@@ -17,8 +17,15 @@ class AcademicYearFactory extends Factory
      */
     public function definition(): array
     {
+        $year = fake()->numberBetween(2024, 2030);
+
         return [
-            //
+            'year' => $year.'/'.($year + 1),
+            'semester' => fake()->randomElement(['Ganjil', 'Genap']),
+            'is_active' => false,
+            'start_date' => $year.'-07-15',
+            'end_date' => $year.'-12-20',
+            'effective_days' => fake()->numberBetween(100, 120),
         ];
     }
 }

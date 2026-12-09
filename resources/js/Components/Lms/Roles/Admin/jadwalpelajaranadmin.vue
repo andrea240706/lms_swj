@@ -1,8 +1,10 @@
 <script setup>
 import { computed, ref } from 'vue';
+import { router } from '@inertiajs/vue3';
 import LmsIcon from '@/Components/Lms/LmsIcon.vue';
 import {
     initialJadwalMingguan,
+    masterGuruList,
     masterMapel,
     masterRombel,
     masterRuanganList,
@@ -12,32 +14,20 @@ import {
 
 const emit = defineEmits(['showToast']);
 
-const selectedTahunAjaran = ref('2026/2027 • Ganjil');
+const selectedTahunAjaran = ref(
+    masterTahunAjaran[0] ? `${masterTahunAjaran[0].tahun} • ${masterTahunAjaran[0].semester}` : ''
+);
 const jadwalViewMode = ref('rombel'); // 'rombel' | 'guru'
 const selectedHariJadwal = ref('Senin');
-const selectedRombelFilter = ref('X TBSM A'); // 'semua' | Rombel Name
-const selectedGuruFilter = ref('Hendra Gunawan, S.T');
+const selectedRombelFilter = ref(masterRombel[0]?.name || 'semua'); // 'semua' | Rombel Name
+const selectedGuruFilter = ref(masterGuruList[0]?.name || '');
 
 const jadwalMingguan = ref(JSON.parse(JSON.stringify(initialJadwalMingguan)));
 const masterRombelList = ref(JSON.parse(JSON.stringify(masterRombel)));
 const masterMapelList = ref(JSON.parse(JSON.stringify(masterMapel)));
 const masterTahunAjaranList = ref(JSON.parse(JSON.stringify(masterTahunAjaran)));
 
-const allGuruList = computed(() => {
-    return [
-        { name: 'Hendra Gunawan, S.T', nip: '19850314 201101 1 004', bidang: 'Teknik Sepeda Motor' },
-        { name: 'Dedi Kurniawan, S.Pd', nip: '19890422 201602 1 003', bidang: 'Teknik Sepeda Motor' },
-        { name: 'Nurul Hidayah, S.E.I', nip: '19910815 201903 2 006', bidang: 'Perbankan Syariah' },
-        { name: 'Zulfa Ramadhani, M.E', nip: '19920317 202001 2 002', bidang: 'Perbankan Syariah' },
-        { name: 'Budi Santoso, S.Kom', nip: '19880412 201504 1 002', bidang: 'RPL & Informatika' },
-        { name: 'Dra. Sri Mulyani', nip: '19680214 199403 2 001', bidang: 'Bahasa Indonesia' },
-        { name: 'Agus Salim, M.Pd', nip: '19850719 201101 1 003', bidang: 'Matematika Vokasi' },
-        { name: 'Ahmad Fauzi, S.Pd.I', nip: '19850614 201201 1 004', bidang: 'Pendidikan Agama Islam' },
-        { name: 'Andi Saputra, S.Sn', nip: '19870311 201602 1 003', bidang: 'DKV & Fotografi' },
-        { name: 'Irfan Maulana, S.T', nip: '19910522 201802 1 005', bidang: 'Teknik Komputer Jaringan' },
-        { name: 'Rina Kusuma, M.Kom', nip: '19900915 201903 2 004', bidang: 'Multimedia & Desain' },
-    ];
-});
+const allGuruList = computed(() => masterGuruList);
 
 // Filtered schedules for Rombel view
 const filteredJadwal = computed(() => {
@@ -151,26 +141,36 @@ const saveJadwal = () => {
         return;
     }
 
+    const payload = {
+        ta: jadwalForm.value.ta,
+        hari: jadwalForm.value.hari,
+        jamKe: jadwalForm.value.jamKe,
+        rombel: jadwalForm.value.rombel,
+        mapel: jadwalForm.value.mapel,
+        guru: jadwalForm.value.guru,
+        ruang: jadwalForm.value.ruang,
+        status: jadwalForm.value.status,
+    };
+
     if (isEditingJadwal.value) {
-        const idx = jadwalMingguan.value.findIndex((j) => j.id === jadwalForm.value.id);
-        if (idx !== -1) {
-            jadwalMingguan.value[idx] = { ...jadwalForm.value };
-            emit('showToast', `Jadwal ${jadwalForm.value.mapel} (${jadwalForm.value.rombel}) berhasil diperbarui.`);
-        }
+        router.patch(route('admin.schedules.update', jadwalForm.value.id), payload, {
+            preserveScroll: true,
+            onSuccess: () => {
+                isJadwalModalOpen.value = false;
+            },
+        });
     } else {
-        const newJadwal = {
-            ...jadwalForm.value,
-            id: Date.now(),
-        };
-        jadwalMingguan.value.push(newJadwal);
-        emit('showToast', `Jadwal baru ${newJadwal.mapel} untuk kelas ${newJadwal.rombel} berhasil diplot.`);
+        router.post(route('admin.schedules.store'), payload, {
+            preserveScroll: true,
+            onSuccess: () => {
+                isJadwalModalOpen.value = false;
+            },
+        });
     }
-    isJadwalModalOpen.value = false;
 };
 
 const deleteJadwal = (id) => {
-    jadwalMingguan.value = jadwalMingguan.value.filter((j) => j.id !== id);
-    emit('showToast', 'Jadwal pelajaran berhasil dihapus.');
+    router.delete(route('admin.schedules.destroy', id), { preserveScroll: true });
 };
 
 // Modal: Salin Template Jadwal (Clone)

@@ -1,8 +1,10 @@
 <script setup>
 import { computed, ref } from 'vue';
+import { router } from '@inertiajs/vue3';
 import LmsIcon from '@/Components/Lms/LmsIcon.vue';
 import {
     initialPlottingGuruMapel,
+    masterGuruList,
     masterMapel,
     masterRombel,
     masterRuanganList,
@@ -14,21 +16,7 @@ const plottingGuruMapel = ref(JSON.parse(JSON.stringify(initialPlottingGuruMapel
 const masterMapelList = ref(JSON.parse(JSON.stringify(masterMapel)));
 const masterRombelList = ref(JSON.parse(JSON.stringify(masterRombel)));
 
-const allGuruList = computed(() => {
-    return [
-        { name: 'Hendra Gunawan, S.T', nip: '19850314 201101 1 004', bidang: 'Teknik Sepeda Motor' },
-        { name: 'Dedi Kurniawan, S.Pd', nip: '19890422 201602 1 003', bidang: 'Teknik Sepeda Motor' },
-        { name: 'Nurul Hidayah, S.E.I', nip: '19910815 201903 2 006', bidang: 'Perbankan Syariah' },
-        { name: 'Zulfa Ramadhani, M.E', nip: '19920317 202001 2 002', bidang: 'Perbankan Syariah' },
-        { name: 'Budi Santoso, S.Kom', nip: '19880412 201504 1 002', bidang: 'RPL & Informatika' },
-        { name: 'Dra. Sri Mulyani', nip: '19680214 199403 2 001', bidang: 'Bahasa Indonesia' },
-        { name: 'Agus Salim, M.Pd', nip: '19850719 201101 1 003', bidang: 'Matematika Vokasi' },
-        { name: 'Ahmad Fauzi, S.Pd.I', nip: '19850614 201201 1 004', bidang: 'Pendidikan Agama Islam' },
-        { name: 'Andi Saputra, S.Sn', nip: '19870311 201602 1 003', bidang: 'DKV & Fotografi' },
-        { name: 'Irfan Maulana, S.T', nip: '19910522 201802 1 005', bidang: 'Teknik Komputer Jaringan' },
-        { name: 'Rina Kusuma, M.Kom', nip: '19900915 201903 2 004', bidang: 'Multimedia & Desain' },
-    ];
-});
+const allGuruList = computed(() => masterGuruList);
 
 // Modal: Tambah Plotting Guru Mapel
 const isGuruMapelModalOpen = ref(false);
@@ -59,19 +47,23 @@ const saveGuruMapel = () => {
         return;
     }
 
-    const newPlot = {
-        id: Date.now(),
-        guruName: guruMapelForm.value.guruName,
-        nip: guruMapelForm.value.nip,
-        mapel: guruMapelForm.value.mapel,
-        rombelList: [...guruMapelForm.value.rombelList],
-        totalJam: Number(guruMapelForm.value.totalJam),
-        ruang: guruMapelForm.value.ruang,
-    };
-
-    plottingGuruMapel.value.unshift(newPlot);
-    isGuruMapelModalOpen.value = false;
-    emit('showToast', `Plotting pengampu ${guruMapelForm.value.mapel} untuk ${guruMapelForm.value.guruName} berhasil disimpan.`);
+    router.post(
+        route('admin.teaching-assignments.store'),
+        {
+            guruName: guruMapelForm.value.guruName,
+            nip: guruMapelForm.value.nip,
+            mapel: guruMapelForm.value.mapel,
+            rombelList: [...guruMapelForm.value.rombelList],
+            totalJam: Number(guruMapelForm.value.totalJam),
+            ruang: guruMapelForm.value.ruang,
+        },
+        {
+            preserveScroll: true,
+            onSuccess: () => {
+                isGuruMapelModalOpen.value = false;
+            },
+        }
+    );
 };
 </script>
 

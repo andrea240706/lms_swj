@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
+import { router } from '@inertiajs/vue3';
 import LmsIcon from '@/Components/Lms/LmsIcon.vue';
 import LmsSkeletonLoader from '@/Components/Lms/LmsSkeletonLoader.vue';
 import LmsTopBar from '@/Components/Lms/LmsTopBar.vue';
@@ -57,7 +58,14 @@ const pageTitle = computed(() => {
 });
 
 // Menggunakan state siswa terpusat dari useLmsStore (sinkron real-time dengan Kepsek & Guru)
-const { waliKelasStudents: students, updateStudentPresensi } = useLmsStore();
+const { waliKelasStudents: students, updateStudentPresensi, rombelList } = useLmsStore();
+
+const activeRombel = computed(
+    () =>
+        rombelList.value.find((rombel) => rombel.id === rombelInfo.id) ||
+        rombelList.value.find((rombel) => rombel.name === rombelInfo.name) ||
+        null
+);
 
 // ========================================================
 // TAB 2: PRESENSI PAGI STATE & METHODS
@@ -104,7 +112,29 @@ const markAllPresent = () => {
 };
 
 const savePresensiPagi = () => {
-    emit('showToast', 'Presensi pagi Rombel X DKV 1 berhasil dikunci dan disinkronkan ke ruang Piket & Orang Tua.');
+    if (!activeRombel.value) {
+        emit('showToast', 'Rombel aktif tidak ditemukan.');
+        return;
+    }
+
+    router.post(
+        route('wali.attendance.store'),
+        {
+            rombel_id: activeRombel.value.id,
+            date: new Date().toISOString().slice(0, 10),
+            records: students.value.map((student) => ({
+                student_id: student.id,
+                status: student.presensiHariIni,
+                note: student.keteranganPresensi,
+            })),
+        },
+        {
+            preserveScroll: true,
+            onSuccess: () => {
+                emit('showToast', 'Presensi pagi berhasil dikunci dan disimpan.');
+            },
+        }
+    );
 };
 
 const filteredRekapStudents = computed(() => {
@@ -172,15 +202,32 @@ const addCounselingLog = () => {
         return;
     }
     if (selectedStudentDetail.value) {
-        selectedStudentDetail.value.counselingLogs.unshift({
-            date: '28 Okt 2026',
-            type: newCounseling.value.type,
-            note: newCounseling.value.note.trim(),
-            action: newCounseling.value.action.trim() || 'Pembinaan wali kelas',
-        });
-        newCounseling.value.note = '';
-        newCounseling.value.action = '';
-        emit('showToast', `Catatan pembinaan untuk ${selectedStudentDetail.value.name} berhasil disimpan.`);
+        const studentId = selectedStudentDetail.value.id;
+        router.post(
+            route('wali.counseling.store'),
+            {
+                student_id: studentId,
+                rombel_id: activeRombel.value?.id,
+                date: new Date().toISOString().slice(0, 10),
+                type: newCounseling.value.type,
+                note: newCounseling.value.note.trim(),
+                action: newCounseling.value.action.trim() || 'Pembinaan wali kelas',
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    selectedStudentDetail.value?.counselingLogs.unshift({
+                        date: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }),
+                        type: newCounseling.value.type,
+                        note: newCounseling.value.note.trim(),
+                        action: newCounseling.value.action.trim() || 'Pembinaan wali kelas',
+                    });
+                    newCounseling.value.note = '';
+                    newCounseling.value.action = '';
+                    emit('showToast', 'Catatan pembinaan berhasil disimpan.');
+                },
+            }
+        );
     }
 };
 

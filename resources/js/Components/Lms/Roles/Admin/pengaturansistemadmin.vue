@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue';
+import { router } from '@inertiajs/vue3';
 import LmsIcon from '@/Components/Lms/LmsIcon.vue';
 import { useLmsStore } from '@/Stores/lmsStateStore';
 
@@ -20,8 +21,36 @@ const handleRunBackup = () => {
     }, 1200);
 };
 
+const persistSettings = () => {
+    router.put(
+        route('admin.settings.update'),
+        {
+            settings: [
+                { key: 'max_upload_mb', value: String(systemSettings.maxUploadMb), group: 'berkas' },
+                { key: 'session_timeout_minutes', value: String(systemSettings.sessionTimeoutMinutes), group: 'keamanan' },
+                { key: 'maintenance_mode', value: systemSettings.maintenanceMode ? '1' : '0', group: 'umum' },
+                { key: 'server_timezone', value: systemSettings.serverTimezone, group: 'umum' },
+            ],
+        },
+        { preserveScroll: true }
+    );
+};
+
+const setMaxUpload = (size) => {
+    systemSettings.maxUploadMb = size;
+    emit('showToast', `Batas upload disetel ke ${size} MB`);
+    persistSettings();
+};
+
+const setSessionTimeout = (minutes) => {
+    systemSettings.sessionTimeoutMinutes = minutes;
+    emit('showToast', `Timeout sesi disetel ke ${minutes} Menit`);
+    persistSettings();
+};
+
 const handleToggleMaintenance = () => {
     const isNowActive = toggleMaintenanceMode();
+    persistSettings();
     emit(
         'showToast',
         isNowActive
@@ -77,7 +106,7 @@ const handleToggleMaintenance = () => {
                             v-for="size in [10, 15, 25, 50]"
                             :key="size"
                             type="button"
-                            @click="systemSettings.maxUploadMb = size; $emit('showToast', `Batas upload disetel ke ${size} MB`)"
+                            @click="setMaxUpload(size)"
                             class="cursor-pointer py-2 text-xs font-bold rounded-xl border text-center transition-all"
                             :class="systemSettings.maxUploadMb === size ? 'bg-charcoal text-white border-charcoal shadow-xs' : 'bg-canvas text-subtext border-[#ECEAE4] hover:text-charcoal hover:bg-white'"
                         >
@@ -95,7 +124,7 @@ const handleToggleMaintenance = () => {
                             v-for="min in [30, 60, 120]"
                             :key="min"
                             type="button"
-                            @click="systemSettings.sessionTimeoutMinutes = min; $emit('showToast', `Timeout sesi disetel ke ${min} Menit`)"
+                            @click="setSessionTimeout(min)"
                             class="cursor-pointer py-2 text-xs font-bold rounded-xl border text-center transition-all"
                             :class="systemSettings.sessionTimeoutMinutes === min ? 'bg-charcoal text-white border-charcoal shadow-xs' : 'bg-canvas text-subtext border-[#ECEAE4] hover:text-charcoal hover:bg-white'"
                         >

@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
+import { router } from '@inertiajs/vue3';
 import LmsIcon from '@/Components/Lms/LmsIcon.vue';
 import { initialUsersList, masterRombel } from './adminData';
 
@@ -77,33 +78,48 @@ const saveUser = () => {
         emit('showToast', 'Lengkapi Nama, Email, dan NISN/NIP pengguna.');
         return;
     }
+    const payload = {
+        name: userForm.value.name,
+        username: userForm.value.identifier,
+        email: userForm.value.email,
+        role: userForm.value.role,
+        is_active: userForm.value.status === 'Aktif',
+    };
+
     if (isEditingUser.value) {
-        const idx = userList.value.findIndex((u) => u.id === userForm.value.id);
-        if (idx !== -1) {
-            userList.value[idx] = { ...userForm.value };
-            emit('showToast', `Data akun [${userForm.value.name}] berhasil diperbarui.`);
-        }
+        router.patch(route('admin.users.update', userForm.value.id), payload, {
+            preserveScroll: true,
+            onSuccess: () => {
+                isUserModalOpen.value = false;
+            },
+        });
     } else {
-        const newUser = {
-            ...userForm.value,
-            id: Date.now(),
-        };
-        userList.value.unshift(newUser);
-        emit('showToast', `Akun baru [${newUser.name}] berhasil didaftarkan dengan sandi inisial default.`);
+        router.post(route('admin.users.store'), payload, {
+            preserveScroll: true,
+            onSuccess: () => {
+                isUserModalOpen.value = false;
+            },
+        });
     }
-    isUserModalOpen.value = false;
 };
 
 const deleteUser = (userId) => {
-    const target = userList.value.find((u) => u.id === userId);
-    if (!target) return;
-    userList.value = userList.value.filter((u) => u.id !== userId);
-    emit('showToast', `Akun [${target.name}] berhasil dihapus dari sistem.`);
+    router.delete(route('admin.users.destroy', userId), { preserveScroll: true });
 };
 
 const handleToggleLockUser = (user) => {
-    user.status = user.status === 'Aktif' ? 'Nonaktif' : 'Aktif';
-    emit('showToast', `Status akun ${user.name} diperbarui menjadi ${user.status}.`);
+    const nextStatus = user.status === 'Aktif' ? 'Nonaktif' : 'Aktif';
+    router.patch(
+        route('admin.users.update', user.id),
+        {
+            name: user.name,
+            username: user.identifier,
+            email: user.email,
+            role: user.role,
+            is_active: nextStatus === 'Aktif',
+        },
+        { preserveScroll: true }
+    );
 };
 </script>
 

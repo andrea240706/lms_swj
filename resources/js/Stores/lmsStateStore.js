@@ -12,6 +12,7 @@ import {
 } from '@/Components/Lms/Roles/Admin/adminData';
 import { daftarSiswaPerwalian, rombelInfo } from '@/Components/Lms/Roles/WaliKelas/waliKelasData';
 import { kepsekOverviewData, kbmTingkatData, teacherSupervisionList } from '@/Components/Lms/Roles/Kepsek/kepsekData';
+import { applyLmsData } from '@/Stores/lmsDataMapper';
 
 /**
  * LMS CENTRALIZED REACTIVE STATE STORE
@@ -137,8 +138,33 @@ const updateTeacherJournalStatus = (teacherId, status = 'Tertib Terisi') => {
     }
 };
 
+// 7. SINKRONISASI DATA DATABASE -> STATE FRONTEND
+const initializeLmsData = (lmsData) => {
+    if (!lmsData) {
+        return;
+    }
+
+    const result = applyLmsData(lmsData);
+
+    usersList.value = [...result.admin.users];
+    rombelList.value = [...result.admin.rombels];
+    mapelList.value = [...result.admin.subjects];
+    jadwalList.value = [...result.admin.schedules];
+    plottingWaliList.value = [...result.admin.plottingWali];
+    plottingGuruList.value = [...result.admin.plottingGuru];
+
+    Object.keys(systemSettings).forEach((key) => delete systemSettings[key]);
+    Object.assign(systemSettings, result.admin.systemSettings);
+
+    waliKelasStudents.value = JSON.parse(JSON.stringify(result.wali.students));
+    teacherList.value = [...result.kepsek.teachers];
+};
+
 export const useLmsStore = () => {
     return {
+        // Sinkronisasi awal dari database
+        initializeLmsData,
+
         // System & Maintenance
         systemSettings,
         toggleMaintenanceMode,

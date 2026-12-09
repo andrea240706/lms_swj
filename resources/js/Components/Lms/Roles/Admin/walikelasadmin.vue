@@ -1,27 +1,14 @@
 <script setup>
 import { computed, ref } from 'vue';
+import { router } from '@inertiajs/vue3';
 import LmsIcon from '@/Components/Lms/LmsIcon.vue';
-import { initialPlottingWali, masterRuanganList } from './adminData';
+import { initialPlottingWali, masterGuruList, masterRuanganList } from './adminData';
 
 const emit = defineEmits(['showToast']);
 
 const plottingWali = ref(JSON.parse(JSON.stringify(initialPlottingWali)));
 
-const allGuruList = computed(() => {
-    return [
-        { name: 'Hendra Gunawan, S.T', nip: '19850314 201101 1 004', bidang: 'Teknik Sepeda Motor' },
-        { name: 'Dedi Kurniawan, S.Pd', nip: '19890422 201602 1 003', bidang: 'Teknik Sepeda Motor' },
-        { name: 'Nurul Hidayah, S.E.I', nip: '19910815 201903 2 006', bidang: 'Perbankan Syariah' },
-        { name: 'Zulfa Ramadhani, M.E', nip: '19920317 202001 2 002', bidang: 'Perbankan Syariah' },
-        { name: 'Budi Santoso, S.Kom', nip: '19880412 201504 1 002', bidang: 'RPL & Informatika' },
-        { name: 'Dra. Sri Mulyani', nip: '19680214 199403 2 001', bidang: 'Bahasa Indonesia' },
-        { name: 'Agus Salim, M.Pd', nip: '19850719 201101 1 003', bidang: 'Matematika Vokasi' },
-        { name: 'Ahmad Fauzi, S.Pd.I', nip: '19850614 201201 1 004', bidang: 'Pendidikan Agama Islam' },
-        { name: 'Andi Saputra, S.Sn', nip: '19870311 201602 1 003', bidang: 'DKV & Fotografi' },
-        { name: 'Irfan Maulana, S.T', nip: '19910522 201802 1 005', bidang: 'Teknik Komputer Jaringan' },
-        { name: 'Rina Kusuma, M.Kom', nip: '19900915 201903 2 004', bidang: 'Multimedia & Desain' },
-    ];
-});
+const allGuruList = computed(() => masterGuruList);
 
 // Modal: Ubah Wali Kelas
 const isWaliModalOpen = ref(false);
@@ -45,14 +32,22 @@ const openEditWaliModal = (w) => {
 };
 
 const saveWali = () => {
-    const idx = plottingWali.value.findIndex((w) => w.id === waliForm.value.id);
-    if (idx !== -1) {
-        plottingWali.value[idx].waliName = waliForm.value.waliName;
-        plottingWali.value[idx].nip = waliForm.value.nip;
-        plottingWali.value[idx].ruang = waliForm.value.ruang;
-        emit('showToast', `Wali Kelas untuk rombel ${waliForm.value.rombel} berhasil ditetapkan kepada ${waliForm.value.waliName}.`);
-    }
-    isWaliModalOpen.value = false;
+    router.patch(
+        route('admin.homeroom.update'),
+        {
+            rombel_id: waliForm.value.id,
+            rombel: waliForm.value.rombel,
+            waliName: waliForm.value.waliName,
+            nip: waliForm.value.nip,
+            ruang: waliForm.value.ruang,
+        },
+        {
+            preserveScroll: true,
+            onSuccess: () => {
+                isWaliModalOpen.value = false;
+            },
+        }
+    );
 };
 </script>
 

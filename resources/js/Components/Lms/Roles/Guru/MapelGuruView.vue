@@ -677,6 +677,19 @@ const saveGrade = () => {
         }
     }
 
+    if (selectedMeeting.value?.teaching_assignment_id && gradingStudent.value?.id) {
+        router.post(
+            route("guru.nilai.store"),
+            {
+                teaching_assignment_id: selectedMeeting.value.teaching_assignment_id,
+                student_id: gradingStudent.value.id,
+                score,
+                note: gradingFeedback.value,
+            },
+            { preserveScroll: true }
+        );
+    }
+
     showToast(`Nilai ${gradingStudent.value.name}: ${score} berhasil disimpan!`);
     isGradingOpen.value = false;
     gradingStudent.value = null;

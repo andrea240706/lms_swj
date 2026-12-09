@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Models\Department;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
 
 /**
  * @extends Factory<Department>
@@ -17,8 +18,13 @@ class DepartmentFactory extends Factory
      */
     public function definition(): array
     {
+        $name = fake()->unique()->words(3, true);
+
         return [
-            //
+            'code' => Str::upper(Str::substr(Str::slug($name, ''), 0, 6)),
+            'name' => Str::title($name),
+            'description' => fake()->sentence(),
+            'head_of_department_id' => null,
         ];
     }
 }

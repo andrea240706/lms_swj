@@ -9,6 +9,7 @@ use App\Models\Assignment;
 use App\Models\Material;
 use App\Models\MeetingVideo;
 use App\Services\AcademicCalendarService;
+use App\Services\Lms\DashboardDataService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -19,8 +20,11 @@ class DashboardController extends Controller
     /**
      * Display the multi-role LMS dashboard.
      */
-    public function index(Request $request, AcademicCalendarService $calendarService): Response
-    {
+    public function index(
+        Request $request,
+        AcademicCalendarService $calendarService,
+        DashboardDataService $dataService,
+    ): Response {
         $user = $request->user();
         $userRoleKey = $user ? $user->getRoleKey() : 'siswa';
 
@@ -145,8 +149,17 @@ class DashboardController extends Controller
             ],
         ];
 
+        if (! isset($roles[$simulatedRole])) {
+            $simulatedRole = $userRoleKey;
+        }
+
         $days = $calendarService->getWeekDays();
         $calendarEvents = $calendarService->getCombinedEvents((int) Carbon::now()->year);
+
+        $lmsData = $dataService->build($user, $simulatedRole, [
+            'user_id' => $request->integer('user') ?: null,
+            'rombel_id' => $request->integer('rombel') ?: null,
+        ]);
 
         $assignments = [];
 
@@ -177,6 +190,7 @@ class DashboardController extends Controller
             'todayDayNum' => Carbon::now()->day,
             'initialAssignments' => $assignments,
             'currentUser' => $user,
+            'lmsData' => $lmsData,
             'materials' => MaterialResource::collection($materials)->resolve($request),
             'meetingVideos' => MeetingVideoResource::collection($meetingVideos)->resolve($request),
             'meetingAssignments' => AssignmentResource::collection($assignmentsData)->resolve($request),

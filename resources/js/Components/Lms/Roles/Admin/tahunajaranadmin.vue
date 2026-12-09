@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue';
+import { router } from '@inertiajs/vue3';
 import LmsIcon from '@/Components/Lms/LmsIcon.vue';
 import { masterTahunAjaran } from './adminData';
 
@@ -45,28 +46,45 @@ const saveTa = () => {
         return;
     }
 
+    const payload = {
+        tahun: taForm.value.tahun,
+        semester: taForm.value.semester,
+        status: taForm.value.status,
+        mulai: taForm.value.mulai,
+        selesai: taForm.value.selesai,
+        totalHariEfektif: taForm.value.totalHariEfektif,
+    };
+
     if (isEditingTa.value) {
-        const idx = masterTahunAjaranList.value.findIndex((t) => t.id === taForm.value.id);
-        if (idx !== -1) {
-            masterTahunAjaranList.value[idx] = { ...taForm.value };
-            emit('showToast', `Tahun ajaran ${taForm.value.tahun} berhasil diperbarui.`);
-        }
+        router.patch(route('admin.academic-years.update', taForm.value.id), payload, {
+            preserveScroll: true,
+            onSuccess: () => {
+                isTaModalOpen.value = false;
+            },
+        });
     } else {
-        const newTa = {
-            ...taForm.value,
-            id: Date.now(),
-        };
-        masterTahunAjaranList.value.push(newTa);
-        emit('showToast', `Tahun ajaran baru ${newTa.tahun} (${newTa.semester}) berhasil ditambahkan.`);
+        router.post(route('admin.academic-years.store'), payload, {
+            preserveScroll: true,
+            onSuccess: () => {
+                isTaModalOpen.value = false;
+            },
+        });
     }
-    isTaModalOpen.value = false;
 };
 
 const activateTahunAjaran = (ta) => {
-    masterTahunAjaranList.value.forEach((t) => {
-        t.status = t.id === ta.id ? 'Aktif' : 'Arsip';
-    });
-    emit('showToast', `Tahun ajaran ${ta.tahun} ${ta.semester} resmi diaktifkan sebagai periode KBM aktif.`);
+    router.patch(
+        route('admin.academic-years.update', ta.id),
+        {
+            tahun: ta.tahun,
+            semester: ta.semester,
+            status: 'Aktif',
+            mulai: ta.mulai,
+            selesai: ta.selesai,
+            totalHariEfektif: ta.totalHariEfektif,
+        },
+        { preserveScroll: true }
+    );
 };
 </script>
 

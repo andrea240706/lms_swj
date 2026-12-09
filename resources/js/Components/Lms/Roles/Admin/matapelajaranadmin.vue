@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue';
+import { router } from '@inertiajs/vue3';
 import LmsIcon from '@/Components/Lms/LmsIcon.vue';
 import { masterMapel } from './adminData';
 
@@ -45,22 +46,40 @@ const saveMapel = () => {
         return;
     }
 
-    if (isEditing.value) {
-        const idx = masterMapelList.value.findIndex((m) => m.code === mapelForm.value.code);
-        if (idx !== -1) {
-            masterMapelList.value[idx] = { ...mapelForm.value };
-            emit('showToast', `Mata pelajaran ${mapelForm.value.name} berhasil diperbarui.`);
-        }
+    const payload = {
+        code: mapelForm.value.code,
+        name: mapelForm.value.name,
+        kategori: mapelForm.value.kategori,
+        jurusan: mapelForm.value.jurusan,
+        rombelTingkat: mapelForm.value.rombelTingkat,
+        jamPerMinggu: mapelForm.value.jamPerMinggu,
+        kkm: mapelForm.value.kkm,
+    };
+
+    if (isEditing.value && mapelForm.value.id) {
+        router.patch(route('admin.subjects.update', mapelForm.value.id), payload, {
+            preserveScroll: true,
+            onSuccess: () => {
+                isModalOpen.value = false;
+            },
+        });
     } else {
-        masterMapelList.value.push({ ...mapelForm.value });
-        emit('showToast', `Mata pelajaran baru ${mapelForm.value.name} (${mapelForm.value.code}) berhasil ditambahkan.`);
+        router.post(route('admin.subjects.store'), payload, {
+            preserveScroll: true,
+            onSuccess: () => {
+                isModalOpen.value = false;
+            },
+        });
     }
-    isModalOpen.value = false;
 };
 
 const deleteMapel = (code) => {
-    masterMapelList.value = masterMapelList.value.filter((m) => m.code !== code);
-    emit('showToast', `Mata pelajaran ${code} berhasil dihapus.`);
+    const target = masterMapelList.value.find((m) => m.code === code);
+    if (!target?.id) {
+        emit('showToast', 'Data mata pelajaran tidak ditemukan.');
+        return;
+    }
+    router.delete(route('admin.subjects.destroy', target.id), { preserveScroll: true });
 };
 </script>
 

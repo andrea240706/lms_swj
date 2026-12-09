@@ -55,20 +55,20 @@ class DatabaseSeeder extends Seeder
             ->delete();
 
         foreach ($accounts as $account) {
-            User::where('email', $account['email'])
-                ->orWhere('username', $account['username'])
-                ->delete();
-
-            User::create([
-                'name' => $account['name'],
-                'email' => $account['email'],
-                'username' => $account['username'],
-                'password' => Hash::make('password'),
-                'role' => $account['role'],
-                'email_verified_at' => now(),
-            ]);
+            User::updateOrCreate(
+                ['email' => $account['email']],
+                [
+                    'name' => $account['name'],
+                    'username' => $account['username'],
+                    'password' => Hash::make('password'),
+                    'role' => $account['role'],
+                    'email_verified_at' => now(),
+                    'is_active' => true,
+                ]
+            );
         }
 
         $this->call(AcademicScheduleSeeder::class);
+        $this->call(LmsDemoSeeder::class);
     }
 }

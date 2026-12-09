@@ -1,27 +1,14 @@
 <script setup>
 import { computed, ref } from 'vue';
+import { router } from '@inertiajs/vue3';
 import LmsIcon from '@/Components/Lms/LmsIcon.vue';
-import { masterJurusan } from './adminData';
+import { masterGuruList, masterJurusan } from './adminData';
 
 const emit = defineEmits(['showToast']);
 
 const masterJurusanList = ref(JSON.parse(JSON.stringify(masterJurusan)));
 
-const allGuruList = computed(() => {
-    return [
-        { name: 'Hendra Gunawan, S.T', nip: '19850314 201101 1 004', bidang: 'Teknik Sepeda Motor' },
-        { name: 'Dedi Kurniawan, S.Pd', nip: '19890422 201602 1 003', bidang: 'Teknik Sepeda Motor' },
-        { name: 'Nurul Hidayah, S.E.I', nip: '19910815 201903 2 006', bidang: 'Perbankan Syariah' },
-        { name: 'Zulfa Ramadhani, M.E', nip: '19920317 202001 2 002', bidang: 'Perbankan Syariah' },
-        { name: 'Budi Santoso, S.Kom', nip: '19880412 201504 1 002', bidang: 'RPL & Informatika' },
-        { name: 'Dra. Sri Mulyani', nip: '19680214 199403 2 001', bidang: 'Bahasa Indonesia' },
-        { name: 'Agus Salim, M.Pd', nip: '19850719 201101 1 003', bidang: 'Matematika Vokasi' },
-        { name: 'Ahmad Fauzi, S.Pd.I', nip: '19850614 201201 1 004', bidang: 'Pendidikan Agama Islam' },
-        { name: 'Andi Saputra, S.Sn', nip: '19870311 201602 1 003', bidang: 'DKV & Fotografi' },
-        { name: 'Irfan Maulana, S.T', nip: '19910522 201802 1 005', bidang: 'Teknik Komputer Jaringan' },
-        { name: 'Rina Kusuma, M.Kom', nip: '19900915 201903 2 004', bidang: 'Multimedia & Desain' },
-    ];
-});
+const allGuruList = computed(() => masterGuruList);
 
 const isModalOpen = ref(false);
 const isEditing = ref(false);
@@ -59,27 +46,38 @@ const saveJurusan = () => {
         return;
     }
 
-    if (isEditing.value) {
-        const idx = masterJurusanList.value.findIndex((j) => j.code === jurusanForm.value.code);
-        if (idx !== -1) {
-            masterJurusanList.value[idx] = { ...jurusanForm.value };
-            emit('showToast', `Jurusan ${jurusanForm.value.name} berhasil diperbarui.`);
-        }
+    if (isEditing.value && jurusanForm.value.id) {
+        router.patch(route('admin.departments.update', jurusanForm.value.id), {
+            code: jurusanForm.value.code,
+            name: jurusanForm.value.name,
+            kepalaLab: jurusanForm.value.kepalaLab,
+        }, {
+            preserveScroll: true,
+            onSuccess: () => {
+                isModalOpen.value = false;
+            },
+        });
     } else {
-        const existing = masterJurusanList.value.find((j) => j.code.toLowerCase() === jurusanForm.value.code.toLowerCase());
-        if (existing) {
-            emit('showToast', 'Kode Jurusan sudah terdaftar.');
-            return;
-        }
-        masterJurusanList.value.push({ ...jurusanForm.value });
-        emit('showToast', `Program keahlian ${jurusanForm.value.name} (${jurusanForm.value.code}) berhasil ditambahkan.`);
+        router.post(route('admin.departments.store'), {
+            code: jurusanForm.value.code,
+            name: jurusanForm.value.name,
+            kepalaLab: jurusanForm.value.kepalaLab,
+        }, {
+            preserveScroll: true,
+            onSuccess: () => {
+                isModalOpen.value = false;
+            },
+        });
     }
-    isModalOpen.value = false;
 };
 
 const deleteJurusan = (code) => {
-    masterJurusanList.value = masterJurusanList.value.filter((j) => j.code !== code);
-    emit('showToast', `Jurusan ${code} berhasil dihapus.`);
+    const target = masterJurusanList.value.find((j) => j.code === code);
+    if (!target?.id) {
+        emit('showToast', 'Data jurusan tidak ditemukan.');
+        return;
+    }
+    router.delete(route('admin.departments.destroy', target.id), { preserveScroll: true });
 };
 </script>
 

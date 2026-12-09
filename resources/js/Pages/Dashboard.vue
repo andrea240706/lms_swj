@@ -57,6 +57,10 @@ const props = defineProps({
         type: Number,
         default: 0,
     },
+    lmsData: {
+        type: Object,
+        default: null,
+    },
 });
 
 // Active Role & Tab state
@@ -91,6 +95,7 @@ onMounted(() => {
 
 // Interactive features state (Terpusat & Terhubung ke Seluruh Role)
 const {
+    initializeLmsData,
     systemSettings,
     materialsLock,
     assignments,
@@ -98,6 +103,9 @@ const {
     gradeStudentAssignment,
     toggleMaterialLock,
 } = useLmsStore();
+
+// Sinkronkan data database ke seluruh modul data role SEBELUM komponen anak di-setup.
+initializeLmsData(props.lmsData);
 
 // Modal / Action Sheet state
 const actionSheet = ref({

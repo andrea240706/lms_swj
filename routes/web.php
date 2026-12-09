@@ -1,12 +1,25 @@
 <?php
 
 use App\Http\Controllers\AcademicCalendarController;
+use App\Http\Controllers\Admin\AcademicYearController as AdminAcademicYearController;
+use App\Http\Controllers\Admin\DepartmentController as AdminDepartmentController;
+use App\Http\Controllers\Admin\HomeroomController as AdminHomeroomController;
+use App\Http\Controllers\Admin\RombelController as AdminRombelController;
+use App\Http\Controllers\Admin\ScheduleController as AdminScheduleController;
+use App\Http\Controllers\Admin\SubjectController as AdminSubjectController;
+use App\Http\Controllers\Admin\SystemSettingController as AdminSystemSettingController;
+use App\Http\Controllers\Admin\TeachingAssignmentController as AdminTeachingAssignmentController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\AssignmentController;
 use App\Http\Controllers\AssignmentSubmissionController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Guru\StudentGradeController as GuruStudentGradeController;
+use App\Http\Controllers\Guru\TeacherJournalController as GuruTeacherJournalController;
 use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\MeetingVideoController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Wali\AttendanceController as WaliAttendanceController;
+use App\Http\Controllers\Wali\CounselingLogController as WaliCounselingLogController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -77,6 +90,61 @@ Route::middleware(['auth', 'verified', 'role:guru,teacher,admin'])
         Route::post('/video', [MeetingVideoController::class, 'store'])->name('video.store');
         Route::patch('/video/{video}', [MeetingVideoController::class, 'update'])->name('video.update');
         Route::delete('/video/{video}', [MeetingVideoController::class, 'destroy'])->name('video.destroy');
+
+        // Nilai siswa
+        Route::post('/nilai', [GuruStudentGradeController::class, 'store'])->name('nilai.store');
+        Route::delete('/nilai/{studentGrade}', [GuruStudentGradeController::class, 'destroy'])->name('nilai.destroy');
+
+        // Jurnal mengajar
+        Route::post('/jurnal', [GuruTeacherJournalController::class, 'store'])->name('jurnal.store');
+        Route::patch('/jurnal/{teacherJournal}', [GuruTeacherJournalController::class, 'update'])->name('jurnal.update');
+        Route::delete('/jurnal/{teacherJournal}', [GuruTeacherJournalController::class, 'destroy'])->name('jurnal.destroy');
+    });
+
+Route::middleware(['auth', 'verified', 'role:admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::post('/pengguna', [AdminUserController::class, 'store'])->name('users.store');
+        Route::patch('/pengguna/{user}', [AdminUserController::class, 'update'])->name('users.update');
+        Route::delete('/pengguna/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
+
+        Route::post('/tahun-ajaran', [AdminAcademicYearController::class, 'store'])->name('academic-years.store');
+        Route::patch('/tahun-ajaran/{academicYear}', [AdminAcademicYearController::class, 'update'])->name('academic-years.update');
+        Route::delete('/tahun-ajaran/{academicYear}', [AdminAcademicYearController::class, 'destroy'])->name('academic-years.destroy');
+
+        Route::post('/jurusan', [AdminDepartmentController::class, 'store'])->name('departments.store');
+        Route::patch('/jurusan/{department}', [AdminDepartmentController::class, 'update'])->name('departments.update');
+        Route::delete('/jurusan/{department}', [AdminDepartmentController::class, 'destroy'])->name('departments.destroy');
+
+        Route::post('/rombel', [AdminRombelController::class, 'store'])->name('rombels.store');
+        Route::patch('/rombel/{rombel}', [AdminRombelController::class, 'update'])->name('rombels.update');
+        Route::delete('/rombel/{rombel}', [AdminRombelController::class, 'destroy'])->name('rombels.destroy');
+
+        Route::post('/mapel', [AdminSubjectController::class, 'store'])->name('subjects.store');
+        Route::patch('/mapel/{subject}', [AdminSubjectController::class, 'update'])->name('subjects.update');
+        Route::delete('/mapel/{subject}', [AdminSubjectController::class, 'destroy'])->name('subjects.destroy');
+
+        Route::post('/plotting', [AdminTeachingAssignmentController::class, 'store'])->name('teaching-assignments.store');
+        Route::patch('/plotting/{teachingAssignment}', [AdminTeachingAssignmentController::class, 'update'])->name('teaching-assignments.update');
+        Route::delete('/plotting/{teachingAssignment}', [AdminTeachingAssignmentController::class, 'destroy'])->name('teaching-assignments.destroy');
+
+        Route::post('/jadwal', [AdminScheduleController::class, 'store'])->name('schedules.store');
+        Route::patch('/jadwal/{schedule}', [AdminScheduleController::class, 'update'])->name('schedules.update');
+        Route::delete('/jadwal/{schedule}', [AdminScheduleController::class, 'destroy'])->name('schedules.destroy');
+
+        Route::patch('/wali-kelas', [AdminHomeroomController::class, 'update'])->name('homeroom.update');
+
+        Route::put('/pengaturan', [AdminSystemSettingController::class, 'update'])->name('settings.update');
+    });
+
+Route::middleware(['auth', 'verified', 'role:wali_kelas,wali,admin'])
+    ->prefix('wali')
+    ->name('wali.')
+    ->group(function () {
+        Route::post('/presensi', [WaliAttendanceController::class, 'store'])->name('attendance.store');
+        Route::post('/konseling', [WaliCounselingLogController::class, 'store'])->name('counseling.store');
+        Route::delete('/konseling/{counselingLog}', [WaliCounselingLogController::class, 'destroy'])->name('counseling.destroy');
     });
 
 require __DIR__.'/auth.php';

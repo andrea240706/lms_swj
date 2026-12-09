@@ -1,28 +1,15 @@
 <script setup>
 import { computed, ref } from 'vue';
+import { router } from '@inertiajs/vue3';
 import LmsIcon from '@/Components/Lms/LmsIcon.vue';
-import { masterJurusan, masterRombel, masterRuanganList } from './adminData';
+import { masterGuruList, masterJurusan, masterRombel, masterRuanganList } from './adminData';
 
 const emit = defineEmits(['showToast']);
 
 const masterRombelList = ref(JSON.parse(JSON.stringify(masterRombel)));
 const masterJurusanList = ref(JSON.parse(JSON.stringify(masterJurusan)));
 
-const allGuruList = computed(() => {
-    return [
-        { name: 'Hendra Gunawan, S.T', nip: '19850314 201101 1 004', bidang: 'Teknik Sepeda Motor' },
-        { name: 'Dedi Kurniawan, S.Pd', nip: '19890422 201602 1 003', bidang: 'Teknik Sepeda Motor' },
-        { name: 'Nurul Hidayah, S.E.I', nip: '19910815 201903 2 006', bidang: 'Perbankan Syariah' },
-        { name: 'Zulfa Ramadhani, M.E', nip: '19920317 202001 2 002', bidang: 'Perbankan Syariah' },
-        { name: 'Budi Santoso, S.Kom', nip: '19880412 201504 1 002', bidang: 'RPL & Informatika' },
-        { name: 'Dra. Sri Mulyani', nip: '19680214 199403 2 001', bidang: 'Bahasa Indonesia' },
-        { name: 'Agus Salim, M.Pd', nip: '19850719 201101 1 003', bidang: 'Matematika Vokasi' },
-        { name: 'Ahmad Fauzi, S.Pd.I', nip: '19850614 201201 1 004', bidang: 'Pendidikan Agama Islam' },
-        { name: 'Andi Saputra, S.Sn', nip: '19870311 201602 1 003', bidang: 'DKV & Fotografi' },
-        { name: 'Irfan Maulana, S.T', nip: '19910522 201802 1 005', bidang: 'Teknik Komputer Jaringan' },
-        { name: 'Rina Kusuma, M.Kom', nip: '19900915 201903 2 004', bidang: 'Multimedia & Desain' },
-    ];
-});
+const allGuruList = computed(() => masterGuruList);
 
 const isModalOpen = ref(false);
 const isEditing = ref(false);
@@ -64,26 +51,39 @@ const saveRombel = () => {
         return;
     }
 
-    if (isEditing.value) {
-        const idx = masterRombelList.value.findIndex((r) => r.code === rombelForm.value.code);
-        if (idx !== -1) {
-            masterRombelList.value[idx] = { ...rombelForm.value };
-            emit('showToast', `Rombel ${rombelForm.value.name} berhasil diperbarui.`);
-        }
+    const payload = {
+        name: rombelForm.value.name,
+        jurusan: rombelForm.value.jurusan,
+        tingkat: rombelForm.value.tingkat,
+        kapasitas: rombelForm.value.kapasitas,
+        ruang: rombelForm.value.ruang,
+        wali: rombelForm.value.wali,
+    };
+
+    if (isEditing.value && rombelForm.value.id) {
+        router.patch(route('admin.rombels.update', rombelForm.value.id), payload, {
+            preserveScroll: true,
+            onSuccess: () => {
+                isModalOpen.value = false;
+            },
+        });
     } else {
-        const newRombel = {
-            ...rombelForm.value,
-            code: rombelForm.value.name.replace(/\s+/g, '-'),
-        };
-        masterRombelList.value.push(newRombel);
-        emit('showToast', `Rombel ${newRombel.name} berhasil ditambahkan.`);
+        router.post(route('admin.rombels.store'), payload, {
+            preserveScroll: true,
+            onSuccess: () => {
+                isModalOpen.value = false;
+            },
+        });
     }
-    isModalOpen.value = false;
 };
 
 const deleteRombel = (code) => {
-    masterRombelList.value = masterRombelList.value.filter((r) => r.code !== code);
-    emit('showToast', `Rombel ${code} berhasil dihapus.`);
+    const target = masterRombelList.value.find((r) => r.code === code);
+    if (!target?.id) {
+        emit('showToast', 'Data rombel tidak ditemukan.');
+        return;
+    }
+    router.delete(route('admin.rombels.destroy', target.id), { preserveScroll: true });
 };
 </script>
 

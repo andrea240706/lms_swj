@@ -2,7 +2,11 @@
 
 namespace Database\Factories;
 
+use App\Models\AcademicYear;
+use App\Models\Rombel;
+use App\Models\Subject;
 use App\Models\TeachingAssignment;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -18,7 +22,12 @@ class TeachingAssignmentFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'academic_year_id' => AcademicYear::factory(),
+            'rombel_id' => Rombel::factory(),
+            'subject_id' => Subject::factory(),
+            'teacher_id' => User::factory(),
+            'hours_per_week' => 4,
+            'room' => fake()->bothify('Ruang ##'),
         ];
     }
 }
