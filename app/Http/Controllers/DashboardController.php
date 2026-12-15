@@ -5,12 +5,18 @@ namespace App\Http\Controllers;
 use App\Http\Resources\AssignmentResource;
 use App\Http\Resources\MaterialResource;
 use App\Http\Resources\MeetingVideoResource;
+use App\Models\AcademicYear;
 use App\Models\Assignment;
 use App\Models\Material;
+use App\Models\Meeting;
 use App\Models\MeetingVideo;
+use App\Models\TeachingAssignment;
+use App\Models\User;
 use App\Services\AcademicCalendarService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -147,26 +153,35 @@ class DashboardController extends Controller
 
         $days = $calendarService->getWeekDays();
         $calendarEvents = $calendarService->getCombinedEvents((int) Carbon::now()->year);
-
-        $assignments = [];
-
         $canManageMaterials = $user !== null && ($user->isTeacher() || $user->isAdmin());
 
         $materials = Material::query()
             ->with(['files' => fn ($query) => $query->orderBy('sort_order')->orderBy('id')])
             ->when(! $canManageMaterials, fn ($query) => $query->where('is_published', true))
+            ->orderBy('sort_order')
             ->latest()
             ->latest('id')
             ->get();
 
         $meetingVideos = MeetingVideo::query()
             ->when(! $canManageMaterials, fn ($query) => $query->where('is_published', true))
+            ->orderBy('sort_order')
             ->get();
 
         $assignmentsData = Assignment::query()
             ->with(['files', 'submissions.files', 'submissions.student'])
             ->when(! $canManageMaterials, fn ($query) => $query->where('is_published', true))
+            ->orderBy('sort_order')
             ->get();
+
+        $activeAcademicYearId = AcademicYear::query()->where('is_active', true)->value('id');
+
+        $guruTeachingAssignments = $this->queryTeachingAssignments($user, 'guru', $activeAcademicYearId);
+        $siswaTeachingAssignments = $this->queryTeachingAssignments($user, 'siswa', $activeAcademicYearId);
+
+        $guruCourses = $this->formatCourses($guruTeachingAssignments, $request, true);
+        $siswaCourses = $this->formatCourses($siswaTeachingAssignments, $request, false);
+        $studentAssignmentsSummary = $this->buildStudentAssignmentSummaries($siswaCourses);
 
         return Inertia::render('Dashboard', [
             'roles' => $roles,
@@ -175,8 +190,10 @@ class DashboardController extends Controller
             'calendarEvents' => $calendarEvents,
             'todayDate' => Carbon::now()->toDateString(),
             'todayDayNum' => Carbon::now()->day,
-            'initialAssignments' => $assignments,
+            'initialAssignments' => $studentAssignmentsSummary,
             'currentUser' => $user,
+            'guruCourses' => $guruCourses,
+            'siswaCourses' => $siswaCourses,
             'materials' => MaterialResource::collection($materials)->resolve($request),
             'meetingVideos' => MeetingVideoResource::collection($meetingVideos)->resolve($request),
             'meetingAssignments' => AssignmentResource::collection($assignmentsData)->resolve($request),
@@ -189,5 +206,256 @@ class DashboardController extends Controller
                 'allowed_extensions' => config('materials.allowed_extensions'),
             ],
         ]);
+    }
+
+    /**
+     * Query teaching assignments from database for guru or siswa view.
+     *
+     * @return EloquentCollection<int, TeachingAssignment>
+     */
+    private function queryTeachingAssignments(?User $user, string $audience, ?int $activeAcademicYearId): EloquentCollection
+    {
+        if (! $user) {
+            return new EloquentCollection;
+        }
+
+        $query = TeachingAssignment::query()
+            ->when($activeAcademicYearId, fn ($q) => $q->where('academic_year_id', $activeAcademicYearId));
+
+        if ($audience === 'guru') {
+            if ($user->isTeacher()) {
+                $query->where('teacher_id', $user->id);
+            } elseif (! $user->isAdmin()) {
+                return new EloquentCollection;
+            }
+        } else {
+            if ($user->isStudent()) {
+                $rombelIds = $user->rombels()->pluck('rombels.id');
+                if ($rombelIds->isEmpty()) {
+                    return new EloquentCollection;
+                }
+                $query->whereIn('rombel_id', $rombelIds);
+            } elseif (! $user->isAdmin()) {
+                return new EloquentCollection;
+            }
+        }
+
+        return $query
+            ->with([
+                'academicYear',
+                'subject',
+                'rombel.students' => fn ($q) => $q->orderBy('name'),
+                'teacher',
+                'schedules',
+                'meetings' => fn ($q) => $q->orderBy('number'),
+                'meetings.materials' => fn ($q) => $q->orderBy('sort_order')->orderBy('id'),
+                'meetings.materials.files' => fn ($q) => $q->orderBy('sort_order')->orderBy('id'),
+                'meetings.videos' => fn ($q) => $q->orderBy('sort_order')->orderBy('id'),
+                'meetings.assignment.files' => fn ($q) => $q->orderBy('sort_order')->orderBy('id'),
+                'meetings.assignment.submissions.files',
+                'meetings.assignment.submissions.student',
+            ])
+            ->orderBy('id')
+            ->get();
+    }
+
+    /**
+     * Format database teaching assignments into frontend course payloads.
+     *
+     * @param  EloquentCollection<int, TeachingAssignment>  $assignments
+     * @return array<int, array<string, mixed>>
+     */
+    private function formatCourses(EloquentCollection $assignments, Request $request, bool $forTeacher): array
+    {
+        $palettes = [
+            ['heroBg' => 'hero-sage', 'badgeColor' => 'bg-sage-light text-sage-dark border-[#C8DFCD]'],
+            ['heroBg' => 'hero-blossom', 'badgeColor' => 'bg-blossom-light text-blossom-dark border-[#F3C6C6]'],
+            ['heroBg' => 'hero-sky', 'badgeColor' => 'bg-sky-light text-sky-dark border-[#C2E0E8]'],
+            ['heroBg' => 'hero-lavender', 'badgeColor' => 'bg-lavender-light text-lavender-dark border-[#D6D2E8]'],
+            ['heroBg' => 'hero-amber', 'badgeColor' => 'bg-amberpastel-light text-amberpastel-dark border-[#F3D7AD]'],
+        ];
+
+        return $assignments->values()->map(function (TeachingAssignment $ta, int $index) use ($palettes, $request, $forTeacher): array {
+            $palette = $palettes[$index % count($palettes)];
+            $subject = $ta->subject;
+            $rombel = $ta->rombel;
+            $teacher = $ta->teacher;
+            $mapelKey = Str::lower($subject?->code ?? "ta-{$ta->id}");
+
+            $scheduleText = $ta->schedules->isNotEmpty()
+                ? $ta->schedules->map(fn ($s): string => "{$s->day}, {$s->time_slot}")->implode(' • ')
+                : 'Jadwal belum diatur';
+
+            $students = $rombel?->students ?? collect();
+
+            $meetings = $ta->meetings->map(function (Meeting $meeting) use ($request, $forTeacher, $rombel): array {
+                $materials = $meeting->materials
+                    ->when(! $forTeacher, fn ($c) => $c->where('is_published', true))
+                    ->values();
+
+                $videos = $meeting->videos
+                    ->when(! $forTeacher, fn ($c) => $c->where('is_published', true))
+                    ->values();
+
+                $assignment = $meeting->assignment;
+                if (! $forTeacher && $assignment && ! $assignment->is_published) {
+                    $assignment = null;
+                }
+
+                $materialPayloads = MaterialResource::collection($materials)->resolve($request);
+                $videoPayloads = MeetingVideoResource::collection($videos)->resolve($request);
+                $assignmentPayload = $assignment ? (new AssignmentResource($assignment))->resolve($request) : null;
+
+                $activities = collect();
+
+                foreach ($materialPayloads as $mat) {
+                    $activities->push([
+                        'uid' => "material-{$mat['id']}",
+                        'kind' => 'material',
+                        'id' => $mat['id'],
+                        'sort_order' => (int) ($mat['sort_order'] ?? 0),
+                        'data' => $mat,
+                    ]);
+                }
+
+                foreach ($videoPayloads as $vid) {
+                    $activities->push([
+                        'uid' => "video-{$vid['id']}",
+                        'kind' => 'video',
+                        'id' => $vid['id'],
+                        'sort_order' => (int) ($vid['sort_order'] ?? 0),
+                        'data' => $vid,
+                    ]);
+                }
+
+                if ($assignmentPayload) {
+                    $activities->push([
+                        'uid' => "assignment-{$assignmentPayload['id']}",
+                        'kind' => 'assignment',
+                        'id' => $assignmentPayload['id'],
+                        'sort_order' => (int) ($assignmentPayload['sort_order'] ?? 0),
+                        'data' => $assignmentPayload,
+                    ]);
+                }
+
+                $sortedActivities = $activities
+                    ->sortBy(fn (array $item): array => [$item['sort_order'], $item['id']])
+                    ->values()
+                    ->all();
+
+                $startTime = $meeting->start_time ? substr((string) $meeting->start_time, 0, 5) : null;
+                $endTime = $meeting->end_time ? substr((string) $meeting->end_time, 0, 5) : null;
+                $timeLabel = $startTime && $endTime ? "{$startTime} - {$endTime} WIB" : ($startTime ? "{$startTime} WIB" : '-');
+
+                return [
+                    'id' => $meeting->id,
+                    'teaching_assignment_id' => $meeting->teaching_assignment_id,
+                    'number' => $meeting->number,
+                    'title' => $meeting->title,
+                    'date' => $meeting->date?->toDateString(),
+                    'date_label' => $meeting->date ? $meeting->date->locale('id')->translatedFormat('l, d F Y') : '-',
+                    'start_time' => $startTime,
+                    'end_time' => $endTime,
+                    'time' => $timeLabel,
+                    'summary' => $meeting->summary,
+                    'status' => $meeting->status,
+                    'is_locked' => (bool) $meeting->is_locked,
+                    'rombel' => $rombel?->name ?? '-',
+                    'materials' => $materialPayloads,
+                    'videos' => $videoPayloads,
+                    'assignment' => $assignmentPayload,
+                    'activities' => $sortedActivities,
+                ];
+            })->values()->all();
+
+            $completedMeetings = collect($meetings)->where('status', 'Selesai')->count();
+
+            $course = [
+                'id' => $ta->id,
+                'teaching_assignment_id' => $ta->id,
+                'mapel_key' => $mapelKey,
+                'code' => $subject?->code ?? '-',
+                'name' => $subject?->name ?? '-',
+                'shortName' => $subject?->name ?? '-',
+                'category' => $subject?->category ?? 'Umum',
+                'kkm' => (int) ($subject?->kkm ?? 75),
+                'room' => $ta->room ?? $rombel?->room ?? '-',
+                'dayTime' => $scheduleText,
+                'semester' => $ta->academicYear ? "{$ta->academicYear->year} ({$ta->academicYear->semester})" : '-',
+                'badgeColor' => $palette['badgeColor'],
+                'heroBg' => $palette['heroBg'],
+                'teacher' => $teacher?->name ?? '-',
+                'teacher_id' => $ta->teacher_id,
+                'rombel' => $rombel ? [$rombel->name] : [],
+                'rombel_name' => $rombel?->name ?? '-',
+                'totalStudents' => $students->count(),
+                'completedMeetings' => $completedMeetings,
+                'totalMeetings' => count($meetings),
+                'schedules' => $ta->schedules->map(fn ($s): array => [
+                    'id' => $s->id,
+                    'day' => $s->day,
+                    'time_slot' => $s->time_slot,
+                    'start_time' => $s->start_time,
+                    'end_time' => $s->end_time,
+                    'room' => $s->room,
+                ])->values()->all(),
+                'meetings' => $meetings,
+            ];
+
+            if ($forTeacher) {
+                $course['students'] = $students->map(fn (User $student): array => [
+                    'id' => $student->id,
+                    'name' => $student->name,
+                    'nisn' => $student->username,
+                    'email' => $student->email,
+                ])->values()->all();
+            }
+
+            return $course;
+        })->all();
+    }
+
+    /**
+     * Build flat assignment summary cards for student home/tugas tabs from real DB courses.
+     *
+     * @param  array<int, array<string, mixed>>  $siswaCourses
+     * @return array<int, array<string, mixed>>
+     */
+    private function buildStudentAssignmentSummaries(array $siswaCourses): array
+    {
+        $items = [];
+
+        foreach ($siswaCourses as $course) {
+            foreach ($course['meetings'] as $meeting) {
+                $assignment = $meeting['assignment'] ?? null;
+                if (! $assignment || ! empty($meeting['is_locked'])) {
+                    continue;
+                }
+
+                $sub = $assignment['user_submission'] ?? null;
+                $status = 'Belum Dikerjakan';
+                if ($sub) {
+                    $status = $sub['score'] !== null ? 'Dinilai' : 'Menunggu Penilaian Guru';
+                }
+
+                $items[] = [
+                    'id' => $assignment['id'],
+                    'course_id' => $course['id'],
+                    'meeting_id' => $meeting['id'],
+                    'meeting_number' => $meeting['number'],
+                    'subject' => $course['name'],
+                    'title' => $assignment['title'],
+                    'due' => $assignment['submission_due_at']
+                        ? Carbon::parse($assignment['submission_due_at'])->locale('id')->translatedFormat('d M Y, H:i').' WIB'
+                        : 'Tanpa tenggat',
+                    'submission_due_at' => $assignment['submission_due_at'],
+                    'status' => $status,
+                    'score' => $sub['score'] ?? null,
+                    'feedback' => $sub['feedback'] ?? null,
+                ];
+            }
+        }
+
+        return $items;
     }
 }

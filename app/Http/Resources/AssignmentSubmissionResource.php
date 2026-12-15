@@ -35,6 +35,10 @@ class AssignmentSubmissionResource extends JsonResource
                 'original_name' => $f->original_name,
                 'extension' => $f->extension,
                 'size' => $f->size,
+                'download_url' => route('submissions.files.download', [
+                    'submission' => $this->id,
+                    'file' => $f->id,
+                ]),
             ])),
         ];
     }

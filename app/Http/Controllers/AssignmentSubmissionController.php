@@ -22,7 +22,43 @@ class AssignmentSubmissionController extends Controller
      */
     public function store(Request $request, Assignment $assignment): JsonResponse|RedirectResponse
     {
+        $user = $request->user();
         $now = Carbon::now();
+
+        $assignment->loadMissing('meeting.teachingAssignment.rombel.students');
+
+        if ($user->isStudent()) {
+            $isEnrolled = $assignment->meeting?->teachingAssignment?->rombel?->students()
+                ->where('users.id', $user->id)
+                ->exists();
+
+            if (! $isEnrolled) {
+                abort(403, 'Anda tidak terdaftar pada kelas untuk tugas ini.');
+            }
+        }
+
+        if (! $assignment->is_published || ($assignment->available_from !== null && $now->lt($assignment->available_from))) {
+            $msg = 'Tugas belum dibuka untuk diakses atau dikumpulkan.';
+            if ($request->wantsJson()) {
+                return response()->json(['message' => $msg], 422);
+            }
+
+            return back()->withErrors(['submission' => $msg]);
+        }
+
+        $existingSubmission = AssignmentSubmission::query()
+            ->where('assignment_id', $assignment->id)
+            ->where('student_id', $user->id)
+            ->first();
+
+        if ($existingSubmission && ! $assignment->allow_revision) {
+            $msg = 'Revisi pengumpulan tidak diizinkan untuk tugas ini.';
+            if ($request->wantsJson()) {
+                return response()->json(['message' => $msg], 422);
+            }
+
+            return back()->withErrors(['submission' => $msg]);
+        }
 
         // Check if submission is open or allowed
         if (! $assignment->isOpen()) {
@@ -64,7 +100,6 @@ class AssignmentSubmissionController extends Controller
         }
 
         $isLate = $assignment->submission_due_at !== null && $now->gt($assignment->submission_due_at);
-        $user = $request->user();
 
         $storedFile = null;
 
@@ -136,6 +171,9 @@ class AssignmentSubmissionController extends Controller
      */
     public function grade(Request $request, AssignmentSubmission $submission): RedirectResponse
     {
+        $submission->loadMissing('assignment.meeting.teachingAssignment');
+        abort_unless($submission->assignment->meeting->canBeManagedBy($request->user()), 403);
+
         $validated = $request->validate([
             'score' => ['required', 'integer', 'min:0', 'max:100'],
             'feedback' => ['nullable', 'string', 'max:2000'],

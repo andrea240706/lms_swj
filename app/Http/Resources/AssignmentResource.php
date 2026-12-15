@@ -34,6 +34,7 @@ class AssignmentResource extends JsonResource
             'allow_late_submission' => $this->allow_late_submission,
             'allow_revision' => $this->allow_revision,
             'is_published' => $this->is_published,
+            'sort_order' => (int) ($this->sort_order ?? 0),
             'is_available' => $isAvailable,
             'is_open' => $isOpen,
             'is_past_due' => $isPastDue,
@@ -42,12 +43,24 @@ class AssignmentResource extends JsonResource
                 'original_name' => $f->original_name,
                 'extension' => $f->extension,
                 'size' => $f->size,
+                'download_url' => route('assignments.files.download', [
+                    'assignment' => $this->id,
+                    'file' => $f->id,
+                ]),
             ])),
             'submissions_count' => $this->whenCounted('submissions'),
+            'submissions' => $this->whenLoaded('submissions', function () use ($request) {
+                $user = $request->user();
+                if (! $user || (! $user->isTeacher() && ! $user->isAdmin())) {
+                    return [];
+                }
+
+                return AssignmentSubmissionResource::collection($this->submissions)->resolve($request);
+            }),
             'user_submission' => $this->whenLoaded('submissions', function () use ($request) {
                 $sub = $this->submissions->firstWhere('student_id', $request->user()?->id);
 
-                return $sub ? new AssignmentSubmissionResource($sub) : null;
+                return $sub ? (new AssignmentSubmissionResource($sub))->resolve($request) : null;
             }),
         ];
     }

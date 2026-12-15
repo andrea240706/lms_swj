@@ -37,7 +37,9 @@ class AssignmentController extends Controller
             'files.*' => ['file', 'max:20480'],
         ]);
 
-        $meeting = Meeting::findOrFail($validated['meeting_id']);
+        $meeting = Meeting::with('teachingAssignment')->findOrFail($validated['meeting_id']);
+        abort_unless($meeting->canBeManagedBy($request->user()), 403);
+
         $files = $request->file('files', []);
         unset($validated['files']);
 
@@ -46,6 +48,9 @@ class AssignmentController extends Controller
         $validated['is_published'] = $request->boolean('is_published', true);
         $validated['created_by'] = $request->user()->id;
         $validated['updated_by'] = $request->user()->id;
+
+        $existingAssignment = Assignment::where('meeting_id', $meeting->id)->first();
+        $validated['sort_order'] = $existingAssignment?->sort_order ?? $meeting->nextActivitySortOrder();
 
         foreach (['available_from', 'available_until', 'submission_opens_at', 'submission_due_at', 'attachment_link_url', 'instructions_html'] as $field) {
             if (isset($validated[$field]) && trim((string) $validated[$field]) === '') {
@@ -100,19 +105,49 @@ class AssignmentController extends Controller
     /**
      * Delete an assignment.
      */
-    public function destroy(Assignment $assignment): RedirectResponse
+    public function destroy(Request $request, Assignment $assignment): RedirectResponse
     {
-        $storedFiles = $assignment->files()->get(['disk', 'path']);
+        $assignment->loadMissing(['meeting.teachingAssignment', 'files', 'submissions.files']);
+        abort_unless($assignment->meeting->canBeManagedBy($request->user()), 403);
+
+        $storedFiles = [];
+
+        foreach ($assignment->files as $file) {
+            $storedFiles[] = ['disk' => $file->disk, 'path' => $file->path];
+        }
+
+        foreach ($assignment->submissions as $submission) {
+            foreach ($submission->files as $file) {
+                $storedFiles[] = ['disk' => $file->disk, 'path' => $file->path];
+            }
+        }
 
         $assignment->delete();
 
         foreach ($storedFiles as $file) {
-            Storage::disk($file->disk)->delete($file->path);
+            Storage::disk($file['disk'])->delete($file['path']);
         }
 
         notify()->success()->title('Berhasil')->message('Tugas berhasil dihapus.')->send();
 
         return back()->with('success', 'Tugas berhasil dihapus.');
+    }
+
+    /**
+     * Delete a single attachment file from an assignment.
+     */
+    public function destroyFile(Request $request, Assignment $assignment, AssignmentFile $file): RedirectResponse
+    {
+        $assignment->loadMissing('meeting.teachingAssignment');
+        abort_unless($assignment->meeting->canBeManagedBy($request->user()), 403);
+        abort_unless($file->assignment_id === $assignment->id, 404);
+
+        Storage::disk($file->disk)->delete($file->path);
+        $file->delete();
+
+        notify()->success()->title('Berhasil')->message('Lampiran tugas berhasil dihapus.')->send();
+
+        return back()->with('success', 'Lampiran tugas berhasil dihapus.');
     }
 
     /**

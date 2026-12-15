@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'content_html',
     'link_url',
     'is_published',
+    'sort_order',
     'available_from',
     'available_until',
     'created_by',
@@ -58,6 +59,7 @@ class Material extends Model
         return [
             'meeting_number' => 'integer',
             'is_published' => 'boolean',
+            'sort_order' => 'integer',
             'available_from' => 'datetime',
             'available_until' => 'datetime',
         ];

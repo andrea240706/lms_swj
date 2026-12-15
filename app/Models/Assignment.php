@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'allow_late_submission',
     'allow_revision',
     'is_published',
+    'sort_order',
     'created_by',
     'updated_by',
 ])]
@@ -42,6 +43,7 @@ class Assignment extends Model
             'allow_late_submission' => 'boolean',
             'allow_revision' => 'boolean',
             'is_published' => 'boolean',
+            'sort_order' => 'integer',
         ];
     }
 

@@ -5,6 +5,7 @@ use App\Http\Controllers\AssignmentController;
 use App\Http\Controllers\AssignmentSubmissionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MaterialController;
+use App\Http\Controllers\MeetingController;
 use App\Http\Controllers\MeetingVideoController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Foundation\Application;
@@ -67,9 +68,19 @@ Route::middleware(['auth', 'verified', 'role:guru,teacher,admin'])
             ->scopeBindings()
             ->name('materi.files.destroy');
 
+        // Meeting management & activity ordering
+        Route::post('/pertemuan', [MeetingController::class, 'store'])->name('pertemuan.store');
+        Route::patch('/pertemuan/{meeting}', [MeetingController::class, 'update'])->name('pertemuan.update');
+        Route::patch('/pertemuan/{meeting}/toggle-lock', [MeetingController::class, 'toggleLock'])->name('pertemuan.toggle-lock');
+        Route::post('/pertemuan/{meeting}/reorder-activities', [MeetingController::class, 'reorderActivities'])->name('pertemuan.reorder-activities');
+        Route::delete('/pertemuan/{meeting}', [MeetingController::class, 'destroy'])->name('pertemuan.destroy');
+
         // Assignment management
         Route::post('/tugas', [AssignmentController::class, 'store'])->name('tugas.store');
         Route::delete('/tugas/{assignment}', [AssignmentController::class, 'destroy'])->name('tugas.destroy');
+        Route::delete('/tugas/{assignment}/files/{file}', [AssignmentController::class, 'destroyFile'])
+            ->scopeBindings()
+            ->name('tugas.files.destroy');
         Route::post('/pengumpulan/{submission}/grade', [AssignmentSubmissionController::class, 'grade'])
             ->name('pengumpulan.grade');
 

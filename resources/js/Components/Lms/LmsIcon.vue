@@ -490,6 +490,71 @@ defineProps({
         <line x1="21" y1="12" x2="9" y2="12" />
     </svg>
 
+    <!-- Link / URL -->
+    <svg
+        v-else-if="name === 'link'"
+        :class="className"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+    >
+        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+    </svg>
+
+    <!-- Text / Page -->
+    <svg
+        v-else-if="name === 'text'"
+        :class="className"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+    >
+        <path d="M4 6h16" />
+        <path d="M4 12h16" />
+        <path d="M4 18h10" />
+    </svg>
+
+    <!-- Drag Grip -->
+    <svg
+        v-else-if="name === 'grip'"
+        :class="className"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+    >
+        <circle cx="9" cy="6" r="1" fill="currentColor" />
+        <circle cx="15" cy="6" r="1" fill="currentColor" />
+        <circle cx="9" cy="12" r="1" fill="currentColor" />
+        <circle cx="15" cy="12" r="1" fill="currentColor" />
+        <circle cx="9" cy="18" r="1" fill="currentColor" />
+        <circle cx="15" cy="18" r="1" fill="currentColor" />
+    </svg>
+
+    <!-- Search -->
+    <svg
+        v-else-if="name === 'search'"
+        :class="className"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+    >
+        <circle cx="11" cy="11" r="7" />
+        <path d="M21 21l-4.35-4.35" />
+    </svg>
+
     <!-- Fallback Check/Circle -->
     <svg
         v-else
