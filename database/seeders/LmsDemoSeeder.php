@@ -11,7 +11,6 @@ use App\Models\Schedule;
 use App\Models\StudentGrade;
 use App\Models\StudentProfile;
 use App\Models\Subject;
-use App\Models\SystemSetting;
 use App\Models\TeacherJournal;
 use App\Models\TeachingAssignment;
 use App\Models\User;
@@ -234,17 +233,6 @@ class LmsDemoSeeder extends Seeder
             );
         }
 
-        $settings = [
-            ['key' => 'max_upload_mb', 'value' => '25', 'group' => 'berkas'],
-            ['key' => 'session_timeout_minutes', 'value' => '60', 'group' => 'umum'],
-            ['key' => 'maintenance_mode', 'value' => '0', 'group' => 'umum'],
-            ['key' => 'server_timezone', 'value' => 'Asia/Jakarta (WIB)', 'group' => 'umum'],
-            ['key' => 'school_name', 'value' => 'SMK SWJ', 'group' => 'umum'],
-        ];
-
-        foreach ($settings as $setting) {
-            SystemSetting::put($setting['key'], $setting['value'], $setting['group']);
-        }
     }
 
     /**

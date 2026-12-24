@@ -51,12 +51,6 @@ const adminSections = [
             { id: 'walikelas', label: 'Penetapan Wali Kelas', icon: 'shield' },
         ],
     },
-    {
-        title: 'Informasi & Sistem',
-        tabs: [
-            { id: 'pengaturansistem', label: 'Pengaturan Sistem', icon: 'settings' },
-        ],
-    },
 ];
 
 const isTabActive = (t) => {
@@ -70,7 +64,6 @@ const isTabActive = (t) => {
     if (t.id === 'jadwalpelajaran' && (cur === 'jadwalpelajaran' || cur === 'penugasan_jadwal' || cur === 'penugasan')) return true;
     if (t.id === 'plottingguru' && (cur === 'plottingguru' || cur === 'penugasan_guru')) return true;
     if (t.id === 'walikelas' && (cur === 'walikelas' || cur === 'penugasan_wali')) return true;
-    if (t.id === 'pengaturansistem' && (cur === 'pengaturansistem' || cur === 'sistem')) return true;
     return false;
 };
 

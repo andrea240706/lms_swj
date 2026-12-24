@@ -133,12 +133,6 @@ class DashboardController extends Controller
                             ['id' => 'walikelas', 'label' => 'Penetapan Wali Kelas', 'icon' => 'shield'],
                         ],
                     ],
-                    [
-                        'title' => 'Informasi & Sistem',
-                        'tabs' => [
-                            ['id' => 'pengaturansistem', 'label' => 'Pengaturan Sistem', 'icon' => 'settings'],
-                        ],
-                    ],
                 ],
                 'tabs' => [
                     ['id' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'home'],
@@ -150,7 +144,6 @@ class DashboardController extends Controller
                     ['id' => 'jadwalpelajaran', 'label' => 'Jadwal Pelajaran', 'icon' => 'clock'],
                     ['id' => 'plottingguru', 'label' => 'Plotting Guru Mapel', 'icon' => 'user'],
                     ['id' => 'walikelas', 'label' => 'Penetapan Wali Kelas', 'icon' => 'shield'],
-                    ['id' => 'pengaturansistem', 'label' => 'Pengaturan Sistem', 'icon' => 'settings'],
                 ],
             ],
         ];

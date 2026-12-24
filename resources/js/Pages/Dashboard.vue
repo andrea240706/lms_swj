@@ -18,9 +18,7 @@ import matapelajaranadmin from '@/Components/Lms/Roles/Admin/matapelajaranadmin.
 import jadwalpelajaranadmin from '@/Components/Lms/Roles/Admin/jadwalpelajaranadmin.vue';
 import plottingguruadmin from '@/Components/Lms/Roles/Admin/plottingguruadmin.vue';
 import walikelasadmin from '@/Components/Lms/Roles/Admin/walikelasadmin.vue';
-import pengaturansistemadmin from '@/Components/Lms/Roles/Admin/pengaturansistemadmin.vue';
 import LmsTopBar from '@/Components/Lms/LmsTopBar.vue';
-import LmsMaintenanceScreen from '@/Components/Lms/LmsMaintenanceScreen.vue';
 import { useLmsStore } from '@/Stores/lmsStateStore';
 import { notify } from '@/Utils/notify';
 
@@ -99,7 +97,6 @@ const {
     academicYears,
     selectedAcademicYearId,
     setSelectedAcademicYear,
-    systemSettings,
     materialsLock,
     assignments,
     submitStudentAssignment,
@@ -226,34 +223,32 @@ const handleLogout = () => {
 
 const adminPageTitle = computed(() => {
     const map = {
-        dashboard: 'Dashboard • Operasional Akademik Sekolah',
-        home: 'Dashboard • Operasional Akademik Sekolah',
+        dashboard: 'Dashboard â€¢ Operasional Akademik Sekolah',
+        home: 'Dashboard â€¢ Operasional Akademik Sekolah',
         pengguna: 'Manajemen Pengguna (Siswa, Guru, Wali, Kepsek)',
-        tahunajaran: 'Data Master • Tahun Ajaran',
-        master_ta: 'Data Master • Tahun Ajaran',
-        jurusan: 'Data Master • Kompetensi Keahlian (Jurusan)',
-        master_jurusan: 'Data Master • Kompetensi Keahlian (Jurusan)',
-        master: 'Data Master • Kompetensi Keahlian (Jurusan)',
-        rombel: 'Data Master • Rombongan Belajar (Kelas)',
-        master_rombel: 'Data Master • Rombongan Belajar (Kelas)',
-        matapelajaran: 'Data Master • Mata Pelajaran Kurikulum',
-        master_mapel: 'Data Master • Mata Pelajaran Kurikulum',
-        jadwalpelajaran: 'Penugasan • Jadwal Pelajaran Mingguan',
-        penugasan_jadwal: 'Penugasan • Jadwal Pelajaran Mingguan',
-        penugasan: 'Penugasan • Jadwal Pelajaran Mingguan',
-        plottingguru: 'Penugasan • Plotting Guru Pengampu Mapel',
-        penugasan_guru: 'Penugasan • Plotting Guru Pengampu Mapel',
-        walikelas: 'Penugasan • Penetapan Wali Kelas',
-        penugasan_wali: 'Penugasan • Penetapan Wali Kelas',
-        pengaturansistem: 'Pengaturan Sistem & Pemeliharaan LMS',
-        sistem: 'Pengaturan Sistem & Pemeliharaan LMS',
+        tahunajaran: 'Data Master â€¢ Tahun Ajaran',
+        master_ta: 'Data Master â€¢ Tahun Ajaran',
+        jurusan: 'Data Master â€¢ Kompetensi Keahlian (Jurusan)',
+        master_jurusan: 'Data Master â€¢ Kompetensi Keahlian (Jurusan)',
+        master: 'Data Master â€¢ Kompetensi Keahlian (Jurusan)',
+        rombel: 'Data Master â€¢ Rombongan Belajar (Kelas)',
+        master_rombel: 'Data Master â€¢ Rombongan Belajar (Kelas)',
+        matapelajaran: 'Data Master â€¢ Mata Pelajaran Kurikulum',
+        master_mapel: 'Data Master â€¢ Mata Pelajaran Kurikulum',
+        jadwalpelajaran: 'Penugasan â€¢ Jadwal Pelajaran Mingguan',
+        penugasan_jadwal: 'Penugasan â€¢ Jadwal Pelajaran Mingguan',
+        penugasan: 'Penugasan â€¢ Jadwal Pelajaran Mingguan',
+        plottingguru: 'Penugasan â€¢ Plotting Guru Pengampu Mapel',
+        penugasan_guru: 'Penugasan â€¢ Plotting Guru Pengampu Mapel',
+        walikelas: 'Penugasan â€¢ Penetapan Wali Kelas',
+        penugasan_wali: 'Penugasan â€¢ Penetapan Wali Kelas',
     };
     return map[activeTab.value] || 'Operasional Akademik Sekolah';
 });
 </script>
 
 <template>
-    <Head :title="`LMS SMK — ${currentRole.label} (${currentRole.userName})`" />
+    <Head :title="`LMS SMK â€” ${currentRole.label} (${currentRole.userName})`" />
 
     <!-- Outer Page Container: Horizontal Shell on Desktop -->
     <div
@@ -296,16 +291,9 @@ const adminPageTitle = computed(() => {
         <main class="flex-1 flex flex-col h-full overflow-hidden min-w-0 relative z-10 w-full">
             <!-- Dynamic Role Viewport -->
             <div class="flex-1 flex flex-col h-full overflow-hidden w-full">
-                <!-- 0. MODE PEMELIHARAAN (Kunci Akses Non-Admin Global) -->
-                <LmsMaintenanceScreen
-                    v-if="systemSettings.maintenanceMode && currentRoleKey !== 'admin'"
-                    :currentRole="currentRole"
-                    @switchToAdmin="selectRole('admin')"
-                />
-
                 <!-- 1. SISWA -->
                 <SiswaView
-                    v-else-if="currentRoleKey === 'siswa'"
+                    v-if="currentRoleKey === 'siswa'"
                     :role="currentRole"
                     :activeTab="activeTab"
                     :selectedDay="selectedDay"
@@ -434,10 +422,6 @@ const adminPageTitle = computed(() => {
                             <walikelasadmin
                                 v-else-if="activeTab === 'walikelas' || activeTab === 'penugasan_wali'"
                                 @selectTab="selectTab"
-                                @showToast="handleShowToast"
-                            />
-                            <pengaturansistemadmin
-                                v-else-if="activeTab === 'pengaturansistem' || activeTab === 'sistem'"
                                 @showToast="handleShowToast"
                             />
                         </div>

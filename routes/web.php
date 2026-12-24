@@ -7,7 +7,6 @@ use App\Http\Controllers\Admin\HomeroomController as AdminHomeroomController;
 use App\Http\Controllers\Admin\RombelController as AdminRombelController;
 use App\Http\Controllers\Admin\ScheduleController as AdminScheduleController;
 use App\Http\Controllers\Admin\SubjectController as AdminSubjectController;
-use App\Http\Controllers\Admin\SystemSettingController as AdminSystemSettingController;
 use App\Http\Controllers\Admin\TeachingAssignmentController as AdminTeachingAssignmentController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\AssignmentController;
@@ -146,8 +145,6 @@ Route::middleware(['auth', 'verified', 'role:admin'])
         Route::delete('/jadwal/{schedule}', [AdminScheduleController::class, 'destroy'])->name('schedules.destroy');
 
         Route::patch('/wali-kelas', [AdminHomeroomController::class, 'update'])->name('homeroom.update');
-
-        Route::put('/pengaturan', [AdminSystemSettingController::class, 'update'])->name('settings.update');
     });
 
 Route::middleware(['auth', 'verified', 'role:wali_kelas,wali,admin'])

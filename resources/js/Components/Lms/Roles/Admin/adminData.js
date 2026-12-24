@@ -34,5 +34,3 @@ export const initialPlottingWali = [];
 export const initialPlottingGuruMapel = [];
 
 export const initialJadwalMingguan = [];
-
-export const initialSystemSettings = {};

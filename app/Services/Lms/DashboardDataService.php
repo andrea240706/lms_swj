@@ -14,7 +14,6 @@ use App\Models\Rombel;
 use App\Models\Schedule;
 use App\Models\StudentGrade;
 use App\Models\Subject;
-use App\Models\SystemSetting;
 use App\Models\TeacherJournal;
 use App\Models\TeachingAssignment;
 use App\Models\User;
@@ -55,7 +54,6 @@ class DashboardDataService
             'student_grades' => $this->studentGrades(),
             'counseling_logs' => $this->counselingLogs(),
             'teacher_journals' => $this->teacherJournals(),
-            'system_settings' => $this->systemSettings(),
         ];
     }
 
@@ -526,17 +524,6 @@ class DashboardDataService
                 'module_status' => $journal->module_status,
                 'evaluation' => $journal->evaluation,
             ])
-            ->all();
-    }
-
-    /**
-     * @return array<string, string|null>
-     */
-    private function systemSettings(): array
-    {
-        return SystemSetting::query()
-            ->orderBy('key')
-            ->pluck('value', 'key')
             ->all();
     }
 }

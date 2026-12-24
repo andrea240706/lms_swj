@@ -355,36 +355,6 @@ const mapSchedules = (schedules) => {
     }));
 };
 
-const mapSystemSettings = (settings, activeYear) => {
-    const merged = {
-        tahunAjaranAktif: activeYear,
-        maxUploadMb: 15,
-        maintenanceMode: false,
-        sessionTimeoutMinutes: 60,
-        allowedExtensions: ['PDF', 'DOCX', 'PPTX', 'ZIP', 'JPG', 'PNG', 'MP4'],
-        serverTimezone: 'Asia/Jakarta (WIB)',
-        backupSchedule: 'Harian otomatis pukul 02:00 WIB',
-        lastBackupTime: '-',
-        dapodikStatus: 'Tersinkron Penuh',
-        terakhirSinkron: '-',
-    };
-
-    if (settings.maintenance_mode !== undefined) {
-        merged.maintenanceMode = settings.maintenance_mode === '1' || settings.maintenance_mode === 'true';
-    }
-    if (settings.max_upload_mb) {
-        merged.maxUploadMb = Number(settings.max_upload_mb);
-    }
-    if (settings.session_timeout_minutes) {
-        merged.sessionTimeoutMinutes = Number(settings.session_timeout_minutes);
-    }
-    if (settings.server_timezone) {
-        merged.serverTimezone = settings.server_timezone;
-    }
-
-    return merged;
-};
-
 const buildAdminStats = (users, rombels, subjects, schedules, activeYear) => {
     return {
         totalSiswa: users.filter((user) => roleLabel(user.role_key) === 'siswa').length,
@@ -856,7 +826,6 @@ export const applyLmsData = (payload) => {
     replaceArray(adminData.initialPlottingGuruMapel, mapPlottingGuru(assignments));
     replaceArray(adminData.initialJadwalMingguan, mapSchedules(schedules));
     assignObject(adminData.adminStats, buildAdminStats(users, rombels, subjects, schedules, activeYear));
-    assignObject(adminData.initialSystemSettings, mapSystemSettings(data.system_settings || {}, activeYear));
 
     // ---------- WALI KELAS ----------
     const wali = resolveWaliContext({ ...data, users, rombels });
@@ -902,7 +871,6 @@ export const applyLmsData = (payload) => {
             schedules: adminData.initialJadwalMingguan,
             plottingWali: adminData.initialPlottingWali,
             plottingGuru: adminData.initialPlottingGuruMapel,
-            systemSettings: adminData.initialSystemSettings,
         },
         wali: {
             info: waliData.rombelInfo,

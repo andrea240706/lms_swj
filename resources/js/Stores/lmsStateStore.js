@@ -1,6 +1,5 @@
 import { computed, reactive, ref } from 'vue';
 import {
-    initialSystemSettings,
     initialUsersList,
     masterJurusan,
     masterMapel,
@@ -22,19 +21,7 @@ import { applyLmsData } from '@/Stores/lmsDataMapper';
  * secara realtime, dua arah, dan berkesinambungan.
  */
 
-// 1. PENGATURAN SISTEM & MAINTENANCE MODE (Admin -> Seluruh Role)
-const systemSettings = reactive({ ...initialSystemSettings });
-
-const toggleMaintenanceMode = (override = null) => {
-    if (override !== null) {
-        systemSettings.maintenanceMode = override;
-    } else {
-        systemSettings.maintenanceMode = !systemSettings.maintenanceMode;
-    }
-    return systemSettings.maintenanceMode;
-};
-
-// 2. DATA MASTER AKADEMIK (Admin -> Guru, Siswa, Wali, Kepsek)
+// 1. DATA MASTER AKADEMIK (Admin -> Guru, Siswa, Wali, Kepsek)
 const academicYears = ref([...masterTahunAjaran]);
 const selectedAcademicYearId = ref(null);
 
@@ -215,9 +202,6 @@ const initializeLmsData = (lmsData) => {
     plottingWaliList.value = [...result.admin.plottingWali];
     plottingGuruList.value = [...result.admin.plottingGuru];
 
-    Object.keys(systemSettings).forEach((key) => delete systemSettings[key]);
-    Object.assign(systemSettings, result.admin.systemSettings);
-
     waliKelasStudents.value = JSON.parse(JSON.stringify(result.wali.students));
     teacherList.value = [...result.kepsek.teachers];
 };
@@ -226,10 +210,6 @@ export const useLmsStore = () => {
     return {
         // Sinkronisasi awal dari database
         initializeLmsData,
-
-        // System & Maintenance
-        systemSettings,
-        toggleMaintenanceMode,
 
         // Data Master
         academicYears,
