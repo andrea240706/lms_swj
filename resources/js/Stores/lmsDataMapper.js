@@ -225,7 +225,6 @@ const mapDepartments = (departments, rombels) => {
             id: department.id,
             code: department.code,
             name: department.name,
-            tingkat: '3 Tingkat (X, XI, XII)',
             rombelCount: department.rombels_count ?? departmentRombels.length,
             siswaCount: departmentRombels.reduce((acc, rombel) => acc + (rombel.students_count || 0), 0),
             kepalaLab: department.head_of_department || '-',

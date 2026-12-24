@@ -30,4 +30,18 @@ class UpdateDepartmentRequest extends FormRequest
             'kepalaLab' => ['nullable', 'string', 'max:255'],
         ];
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'code.required' => 'Kode program wajib diisi.',
+            'code.max' => 'Kode program maksimal 20 karakter.',
+            'code.unique' => 'Kode program sudah digunakan.',
+            'name.required' => 'Nama program wajib diisi.',
+            'name.max' => 'Nama program maksimal 255 karakter.',
+        ];
+    }
 }

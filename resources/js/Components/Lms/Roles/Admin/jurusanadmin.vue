@@ -27,22 +27,22 @@ const filteredJurusanList = computed(() => {
 
 const isModalOpen = ref(false);
 const isEditing = ref(false);
+const fieldErrors = ref({});
 const jurusanForm = ref({
     code: '',
     name: '',
-    tingkat: '3 Tingkat (X, XI, XII)',
-    kepalaLab: 'Hendra Gunawan, S.T',
+    kepalaLab: '',
     rombelCount: 0,
     siswaCount: 0,
 });
 
 const openAddModal = () => {
     isEditing.value = false;
+    fieldErrors.value = {};
     jurusanForm.value = {
         code: '',
         name: '',
-        tingkat: '3 Tingkat (X, XI, XII)',
-        kepalaLab: allGuruList.value[0]?.name || '',
+        kepalaLab: '',
         rombelCount: 0,
         siswaCount: 0,
     };
@@ -51,42 +51,70 @@ const openAddModal = () => {
 
 const openEditModal = (item) => {
     isEditing.value = true;
-    jurusanForm.value = JSON.parse(JSON.stringify(item));
+    fieldErrors.value = {};
+    jurusanForm.value = {
+        ...JSON.parse(JSON.stringify(item)),
+        kepalaLab: item.kepalaLab === '-' ? '' : item.kepalaLab,
+    };
     isModalOpen.value = true;
 };
 
+const clearFieldError = (field) => {
+    delete fieldErrors.value[field];
+};
+
 const saveJurusan = () => {
-    if (!jurusanForm.value.code.trim() || !jurusanForm.value.name.trim()) {
-        emit('showToast', 'Lengkapi kode dan nama program keahlian.');
+    fieldErrors.value = {};
+    const code = jurusanForm.value.code.trim();
+    const name = jurusanForm.value.name.trim();
+
+    if (!code) {
+        fieldErrors.value.code = 'Kode program wajib diisi.';
+    } else if (code.length > 20) {
+        fieldErrors.value.code = 'Kode maksimal 20 karakter.';
+    }
+
+    if (!name) {
+        fieldErrors.value.name = 'Nama program wajib diisi.';
+    }
+
+    if (Object.keys(fieldErrors.value).length > 0) {
         return;
     }
 
     const onError = (errors) => {
+        fieldErrors.value = {
+            code: errors.code,
+            name: errors.name,
+            kepalaLab: errors.kepalaLab || errors.head_of_department_id,
+        };
         emit('showToast', Object.values(errors)[0] || 'Program keahlian gagal disimpan.');
     };
 
     if (isEditing.value && jurusanForm.value.id) {
         router.patch(route('admin.departments.update', jurusanForm.value.id), {
-            code: jurusanForm.value.code,
-            name: jurusanForm.value.name,
+            code,
+            name,
             kepalaLab: jurusanForm.value.kepalaLab,
         }, {
             preserveScroll: true,
             onError,
             onSuccess: () => {
                 isModalOpen.value = false;
+                fieldErrors.value = {};
             },
         });
     } else {
         router.post(route('admin.departments.store'), {
-            code: jurusanForm.value.code,
-            name: jurusanForm.value.name,
+            code,
+            name,
             kepalaLab: jurusanForm.value.kepalaLab,
         }, {
             preserveScroll: true,
             onError,
             onSuccess: () => {
                 isModalOpen.value = false;
+                fieldErrors.value = {};
             },
         });
     }
@@ -115,7 +143,7 @@ const deleteJurusan = (code) => {
         <div class="bg-white rounded-[26px] p-4 border border-[#ECEAE4] soft-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
                 <h3 class="text-sm font-extrabold text-charcoal">Program Keahlian</h3>
-                <p class="text-xs text-subtext mt-0.5">Kelola program keahlian kejuruan, jenjang tingkat, dan kepala bengkel / laboratorium.</p>
+                <p class="text-xs text-subtext mt-0.5">Kelola program keahlian dan ketuanya. Tingkat kelas ditentukan saat membuat rombel.</p>
                 <p class="text-[11px] font-bold text-sky-dark mt-1">
                     Statistik Rombel &amp; Siswa: {{ selectedAcademicYearLabel }}
                 </p>
@@ -152,7 +180,6 @@ const deleteJurusan = (code) => {
                             Kode: {{ j.code }}
                         </span>
                         <div class="flex items-center gap-1.5">
-                            <span class="text-[11px] font-bold text-subtext mr-1">{{ j.tingkat }}</span>
                             <button
                                 type="button"
                                 @click="openEditModal(j)"
@@ -172,7 +199,7 @@ const deleteJurusan = (code) => {
                         </div>
                     </div>
                     <h4 class="text-base font-extrabold text-charcoal mt-1">{{ j.name }}</h4>
-                    <p class="text-xs text-subtext mt-0.5">Kepala Bengkel / Lab: <strong>{{ j.kepalaLab }}</strong></p>
+                    <p class="text-xs text-subtext mt-0.5">Ketua Program Keahlian: <strong>{{ j.kepalaLab === '-' ? 'Belum ditetapkan' : j.kepalaLab }}</strong></p>
                 </div>
                 <div class="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-[#F2F0EC] text-xs">
                     <div class="p-2.5 rounded-xl bg-canvas text-center">
@@ -207,7 +234,7 @@ const deleteJurusan = (code) => {
                             <h3 class="text-base font-extrabold text-charcoal">
                                 {{ isEditing ? 'Edit' : 'Tambah' }} Program Keahlian
                             </h3>
-                            <p class="text-xs text-subtext mt-0.5">Konfigurasi program keahlian kejuruan.</p>
+                            <p class="text-xs text-subtext mt-0.5">Isi kode dan nama program. Ketua program bersifat opsional.</p>
                         </div>
                         <button
                             type="button"
@@ -219,46 +246,54 @@ const deleteJurusan = (code) => {
                     </div>
 
                     <div class="space-y-3 text-xs">
-                        <div class="grid grid-cols-2 gap-3">
+                        <div class="grid grid-cols-1 gap-3">
                             <div>
-                                <label class="block font-extrabold text-charcoal mb-1">Kode Program Keahlian</label>
+                                <label for="department-code" class="block font-extrabold text-charcoal mb-1">
+                                    Kode Program Keahlian <span class="text-blossom-dark">Wajib</span>
+                                </label>
                                 <input
+                                    id="department-code"
                                     v-model="jurusanForm.code"
                                     type="text"
                                     :disabled="isEditing"
-                                    placeholder="Contoh: TBSM / RPL"
+                                    maxlength="20"
+                                    placeholder="Contoh: TBSM"
+                                    @input="clearFieldError('code')"
                                     class="w-full bg-canvas border border-[#ECEAE4] rounded-2xl px-4 py-2.5 text-xs text-charcoal focus:outline-none focus:border-charcoal/40 font-bold disabled:opacity-60"
                                 />
-                            </div>
-                            <div>
-                                <label class="block font-extrabold text-charcoal mb-1">Jenjang Tingkat</label>
-                                <input
-                                    v-model="jurusanForm.tingkat"
-                                    type="text"
-                                    placeholder="3 Tingkat (X, XI, XII)"
-                                    class="w-full bg-canvas border border-[#ECEAE4] rounded-2xl px-4 py-2.5 text-xs text-charcoal focus:outline-none focus:border-charcoal/40 font-bold"
-                                />
+                                <p v-if="isEditing" class="text-[10px] text-subtext mt-1">Kode tidak dapat diubah setelah program dibuat.</p>
+                                <p v-if="fieldErrors.code" class="text-[10px] font-bold text-blossom-dark mt-1">{{ fieldErrors.code }}</p>
                             </div>
                         </div>
                         <div>
-                            <label class="block font-extrabold text-charcoal mb-1">Nama Program Keahlian</label>
+                            <label for="department-name" class="block font-extrabold text-charcoal mb-1">
+                                Nama Program Keahlian <span class="text-blossom-dark">Wajib</span>
+                            </label>
                             <input
+                                id="department-name"
                                 v-model="jurusanForm.name"
                                 type="text"
                                 placeholder="Contoh: Teknik & Bisnis Sepeda Motor"
+                                @input="clearFieldError('name')"
                                 class="w-full bg-canvas border border-[#ECEAE4] rounded-2xl px-4 py-2.5 text-xs text-charcoal focus:outline-none focus:border-charcoal/40 font-bold"
                             />
+                            <p v-if="fieldErrors.name" class="text-[10px] font-bold text-blossom-dark mt-1">{{ fieldErrors.name }}</p>
                         </div>
                         <div>
-                            <label class="block font-extrabold text-charcoal mb-1">Kepala Bengkel / Laboratorium</label>
+                            <label for="department-head" class="block font-extrabold text-charcoal mb-1">Ketua Program Keahlian <span class="font-medium text-subtext">(opsional)</span></label>
                             <select
+                                id="department-head"
                                 v-model="jurusanForm.kepalaLab"
+                                @change="clearFieldError('kepalaLab')"
                                 class="w-full bg-canvas border border-[#ECEAE4] rounded-2xl px-3 py-2.5 text-xs text-charcoal focus:outline-none focus:border-charcoal/40 font-bold"
                             >
+                                <option value="">Belum ditetapkan</option>
                                 <option v-for="g in allGuruList" :key="g.nip" :value="g.name">
                                     {{ g.name }} ({{ g.bidang }})
                                 </option>
                             </select>
+                            <p v-if="fieldErrors.kepalaLab" class="text-[10px] font-bold text-blossom-dark mt-1">{{ fieldErrors.kepalaLab }}</p>
+                            <p v-else class="text-[10px] text-subtext mt-1">Bisa ditetapkan nanti setelah akun guru tersedia.</p>
                         </div>
                     </div>
 
@@ -275,7 +310,7 @@ const deleteJurusan = (code) => {
                             @click="saveJurusan"
                             class="flex-1 py-2.5 rounded-xl bg-charcoal text-white text-xs font-bold hover:bg-black active:scale-95 transition-all cursor-pointer shadow-xs"
                         >
-                            {{ isEditing ? 'Simpan Perubahan' : 'Tambahkan' }}
+                            Simpan Program
                         </button>
                     </div>
                 </div>

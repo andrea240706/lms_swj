@@ -18,7 +18,7 @@ class DepartmentController extends Controller
     {
         Department::create($this->payload($request));
 
-        notify()->success()->title('Berhasil')->message('Jurusan berhasil ditambahkan.')->send();
+        notify()->success()->title('Berhasil')->message('Program keahlian berhasil ditambahkan.')->send();
 
         return back();
     }
@@ -27,7 +27,7 @@ class DepartmentController extends Controller
     {
         $department->update($this->payload($request));
 
-        notify()->success()->title('Berhasil')->message('Jurusan berhasil diperbarui.')->send();
+        notify()->success()->title('Berhasil')->message('Program keahlian berhasil diperbarui.')->send();
 
         return back();
     }
@@ -36,7 +36,7 @@ class DepartmentController extends Controller
     {
         $department->delete();
 
-        notify()->success()->title('Berhasil')->message('Jurusan berhasil dihapus.')->send();
+        notify()->success()->title('Berhasil')->message('Program keahlian berhasil dihapus.')->send();
 
         return back();
     }
