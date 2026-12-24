@@ -55,17 +55,29 @@ class User extends Authenticatable implements FilamentUser
         return in_array($this->role, ['kepsek', 'principal']);
     }
 
+    public function hasSupportedRole(): bool
+    {
+        return in_array($this->role, [
+            'admin',
+            'guru', 'teacher',
+            'siswa', 'student',
+            'wali', 'wali_kelas',
+            'kepsek', 'principal',
+        ], true);
+    }
+
     /**
      * Get the standard role key matching the 5 LMS UI roles.
      */
     public function getRoleKey(): string
     {
         return match ($this->role) {
+            'admin' => 'admin',
             'student', 'siswa' => 'siswa',
             'teacher', 'guru' => 'guru',
             'wali', 'wali_kelas' => 'wali_kelas',
             'kepsek', 'principal' => 'kepsek',
-            default => 'admin',
+            default => throw new \UnexpectedValueException("Unsupported user role [{$this->role}]."),
         };
     }
 

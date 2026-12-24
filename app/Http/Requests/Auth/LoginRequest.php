@@ -72,12 +72,11 @@ class LoginRequest extends FormRequest
                 'wali', 'wali_kelas', 'wali.xdkv1@smk.sch.id' => User::whereIn('role', ['wali', 'wali_kelas'])->first(),
                 'kepsek', 'principal', 'kepsek@smk.sch.id' => User::whereIn('role', ['kepsek', 'principal'])->first(),
                 'admin', 'admin@smk.sch.id' => User::where('role', 'admin')->first(),
-                'superadmin', 'super_admin', 'superadmin@smk.sch.id' => User::where('role', 'super_admin')->first(),
                 default => null,
             };
         }
 
-        if (! $user || ! Hash::check($password, $user->password)) {
+        if (! $user || ! $user->hasSupportedRole() || ! Hash::check($password, $user->password)) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
