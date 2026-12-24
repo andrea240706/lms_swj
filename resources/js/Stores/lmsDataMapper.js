@@ -238,6 +238,7 @@ const mapRombels = (rombels) => {
         code: rombel.name.replace(/\s+/g, '-'),
         name: rombel.name,
         jurusan: rombel.department || '-',
+        gradeLevel: String(rombel.grade_level),
         tingkat: `Kelas ${rombel.grade_level}`,
         kapasitas: rombel.capacity,
         terisi: rombel.students_count,

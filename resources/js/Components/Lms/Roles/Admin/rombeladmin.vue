@@ -25,6 +25,22 @@ const canAddRombel = computed(() => {
     return Boolean(selectedAcademicYearId.value) && departmentsList.value.length > 0;
 });
 
+const gradeOptions = [
+    { value: '10', label: 'X (10)' },
+    { value: '11', label: 'XI (11)' },
+    { value: '12', label: 'XII (12)' },
+];
+const parallelOptions = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const gradeLabel = computed(() => ({ 10: 'X', 11: 'XI', 12: 'XII' })[rombelForm.value.gradeLevel] || 'X');
+const selectedDepartment = computed(() => departmentsList.value.find((department) => department.code === rombelForm.value.jurusan));
+const generatedRombelName = computed(() => {
+    const parts = [gradeLabel.value, selectedDepartment.value?.code];
+    if (rombelForm.value.classMode === 'parallel' && rombelForm.value.parallelCode) {
+        parts.push(rombelForm.value.parallelCode);
+    }
+    return parts.filter(Boolean).join(' ');
+});
+
 const prerequisiteMessage = computed(() => {
     if (!activeAcademicYear.value) {
         return 'Buat dan aktifkan Tahun Ajaran terlebih dahulu.';
@@ -71,9 +87,10 @@ const isModalOpen = ref(false);
 const isEditing = ref(false);
 const rombelForm = ref({
     code: '',
-    name: '',
     jurusan: '',
-    tingkat: 'Kelas X',
+    gradeLevel: '10',
+    classMode: 'single',
+    parallelCode: 'A',
     kapasitas: 36,
     terisi: 0,
     ruang: '',
@@ -89,9 +106,10 @@ const openAddModal = () => {
     isEditing.value = false;
     rombelForm.value = {
         code: `RMB-${Date.now()}`,
-        name: '',
         jurusan: departmentsList.value[0]?.code || '',
-        tingkat: 'Kelas X',
+        gradeLevel: '10',
+        classMode: 'single',
+        parallelCode: 'A',
         kapasitas: 36,
         terisi: 0,
         ruang: roomsList.value[0] || '',
@@ -102,20 +120,31 @@ const openAddModal = () => {
 
 const openEditModal = (r) => {
     isEditing.value = true;
-    rombelForm.value = JSON.parse(JSON.stringify(r));
+    const existing = JSON.parse(JSON.stringify(r));
+    const gradeLevel = String(r.gradeLevel || String(r.tingkat || '').match(/\d+/)?.[0] || '10');
+    const suffix = r.name.match(/\s+([A-Z])$/i)?.[1]?.toUpperCase();
+    const numericSuffix = r.name.match(/\s+(\d+)$/)?.[1];
+    rombelForm.value = {
+        ...existing,
+        gradeLevel,
+        classMode: suffix || numericSuffix ? 'parallel' : 'single',
+        parallelCode: suffix || (numericSuffix ? String.fromCharCode(64 + Number(numericSuffix)) : 'A'),
+    };
     isModalOpen.value = true;
 };
 
 const saveRombel = () => {
-    if (!rombelForm.value.name.trim()) {
-        emit('showToast', 'Lengkapi Nama Rombel terlebih dahulu.');
+    if (rombelForm.value.classMode === 'parallel' && !rombelForm.value.parallelCode) {
+        emit('showToast', 'Pilih huruf kelas paralel terlebih dahulu.');
         return;
     }
 
     const payload = {
-        name: rombelForm.value.name,
+        department_id: selectedDepartment.value?.id,
         jurusan: rombelForm.value.jurusan,
-        tingkat: rombelForm.value.tingkat,
+        grade_level: rombelForm.value.gradeLevel,
+        class_mode: rombelForm.value.classMode,
+        parallel_code: rombelForm.value.classMode === 'parallel' ? rombelForm.value.parallelCode : null,
         kapasitas: rombelForm.value.kapasitas,
         ruang: rombelForm.value.ruang,
         wali: rombelForm.value.wali,
@@ -272,13 +301,15 @@ const deleteRombel = (code) => {
                     <div class="space-y-3 text-xs">
                         <div class="grid grid-cols-2 gap-3">
                             <div>
-                                <label class="block font-extrabold text-charcoal mb-1">Nama Rombel</label>
-                                <input
-                                    v-model="rombelForm.name"
-                                    type="text"
-                                    placeholder="Contoh: X TBSM C"
-                                    class="w-full bg-canvas border border-[#ECEAE4] rounded-2xl px-4 py-2.5 text-xs text-charcoal focus:outline-none focus:border-charcoal/40 font-bold"
-                                />
+                                <label class="block font-extrabold text-charcoal mb-1">Tingkat Kelas</label>
+                                <select
+                                    v-model="rombelForm.gradeLevel"
+                                    class="w-full bg-canvas border border-[#ECEAE4] rounded-2xl px-3 py-2.5 text-xs text-charcoal focus:outline-none focus:border-charcoal/40 font-bold"
+                                >
+                                    <option v-for="grade in gradeOptions" :key="grade.value" :value="grade.value">
+                                        {{ grade.label }}
+                                    </option>
+                                </select>
                             </div>
                             <div>
                                 <label class="block font-extrabold text-charcoal mb-1">Program Keahlian</label>
@@ -291,6 +322,37 @@ const deleteRombel = (code) => {
                                     </option>
                                 </select>
                             </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block font-extrabold text-charcoal mb-1">Jenis Kelas</label>
+                                <select
+                                    v-model="rombelForm.classMode"
+                                    class="w-full bg-canvas border border-[#ECEAE4] rounded-2xl px-3 py-2.5 text-xs text-charcoal focus:outline-none focus:border-charcoal/40 font-bold"
+                                >
+                                    <option value="single">Kelas tunggal</option>
+                                    <option value="parallel">Kelas paralel</option>
+                                </select>
+                            </div>
+                            <div v-if="rombelForm.classMode === 'parallel'">
+                                <label class="block font-extrabold text-charcoal mb-1">Huruf Kelas</label>
+                                <select
+                                    v-model="rombelForm.parallelCode"
+                                    class="w-full bg-canvas border border-[#ECEAE4] rounded-2xl px-3 py-2.5 text-xs text-charcoal focus:outline-none focus:border-charcoal/40 font-bold"
+                                >
+                                    <option v-for="letter in parallelOptions" :key="letter" :value="letter">{{ letter }}</option>
+                                </select>
+                            </div>
+                            <div v-else>
+                                <label class="block font-extrabold text-charcoal mb-1">Nama Rombel Otomatis</label>
+                                <div class="w-full bg-muted border border-[#ECEAE4] rounded-2xl px-4 py-2.5 text-xs text-charcoal font-bold">
+                                    {{ generatedRombelName }}
+                                </div>
+                            </div>
+                        </div>
+                        <div v-if="rombelForm.classMode === 'parallel'" class="rounded-2xl bg-sage-light/70 border border-[#C8DFCD] px-4 py-3">
+                            <div class="text-[10px] font-bold text-subtext">Nama rombel otomatis</div>
+                            <div class="text-sm font-black text-charcoal mt-0.5">{{ generatedRombelName }}</div>
                         </div>
                         <div>
                             <label class="block font-extrabold text-charcoal mb-1">Wali Kelas</label>

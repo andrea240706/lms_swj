@@ -62,6 +62,54 @@ class AdminLmsCrudTest extends TestCase
         $this->assertDatabaseHas('rombels', ['name' => 'X RPL 1', 'grade_level' => '10']);
     }
 
+    public function test_admin_can_generate_single_and_parallel_rombel_names_from_structured_choices(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $year = AcademicYear::factory()->create(['is_active' => true]);
+        $department = Department::factory()->create(['code' => 'PBS']);
+        $this->actingAs($admin);
+
+        $this->post(route('admin.rombels.store'), [
+            'academic_year_id' => $year->id,
+            'department_id' => $department->id,
+            'jurusan' => $department->code,
+            'grade_level' => '10',
+            'class_mode' => 'single',
+            'kapasitas' => 36,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('rombels', [
+            'academic_year_id' => $year->id,
+            'department_id' => $department->id,
+            'name' => 'X PBS',
+            'grade_level' => '10',
+        ]);
+
+        $parallelPayload = [
+            'academic_year_id' => $year->id,
+            'department_id' => $department->id,
+            'jurusan' => $department->code,
+            'grade_level' => '11',
+            'class_mode' => 'parallel',
+            'parallel_code' => 'B',
+            'kapasitas' => 36,
+        ];
+
+        $this->post(route('admin.rombels.store'), [
+            ...$parallelPayload,
+            'grade_level' => '10',
+        ])->assertSessionHasErrors('name');
+        $this->post(route('admin.rombels.store'), $parallelPayload)->assertSessionHasNoErrors();
+        $this->post(route('admin.rombels.store'), $parallelPayload)->assertSessionHasErrors('name');
+
+        $this->assertDatabaseHas('rombels', [
+            'academic_year_id' => $year->id,
+            'department_id' => $department->id,
+            'name' => 'XI PBS B',
+            'grade_level' => '11',
+        ]);
+    }
+
     public function test_admin_can_create_schedule_and_teaching_assignment(): void
     {
         $admin = User::factory()->admin()->create();
