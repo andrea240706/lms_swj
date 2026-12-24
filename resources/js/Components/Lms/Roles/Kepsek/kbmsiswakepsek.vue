@@ -98,23 +98,23 @@ const handleExportKbmPresensi = (format) => {
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <div class="p-3.5 rounded-2xl bg-canvas border border-[#ECEAE4]">
                     <div class="text-[11px] font-bold text-subtext">Total Jadwal Hari Ini</div>
-                    <div class="text-xl font-black text-charcoal mt-1">40 Sesi KBM</div>
-                    <div class="text-[10px] text-charcoal/60 mt-0.5">42 Rombel paralel</div>
+                    <div class="text-xl font-black text-charcoal mt-1">{{ kepsekOverviewData.sesiBerjalanCount }}</div>
+                    <div class="text-[10px] text-charcoal/60 mt-0.5">{{ kepsekOverviewData.totalRombel ?? 0 }} Rombel aktif</div>
                 </div>
                 <div class="p-3.5 rounded-2xl bg-canvas border border-[#ECEAE4]">
                     <div class="text-[11px] font-bold text-subtext">Sesi Berjalan Normal</div>
-                    <div class="text-xl font-black text-[#2E7D32] mt-1">38 Sesi</div>
-                    <div class="text-[10px] text-[#2E7D32] mt-0.5">Tepat waktu di kelas/lab</div>
+                    <div class="text-xl font-black text-[#2E7D32] mt-1">{{ kepsekOverviewData.kbmPercentage }}</div>
+                    <div class="text-[10px] text-[#2E7D32] mt-0.5">Berdasarkan plotting jadwal</div>
                 </div>
                 <div class="p-3.5 rounded-2xl bg-canvas border border-[#ECEAE4]">
                     <div class="text-[11px] font-bold text-subtext">Guru Tugas Luar / Izin</div>
-                    <div class="text-xl font-black text-amber-dark mt-1">2 Sesi</div>
-                    <div class="text-[10px] text-subtext mt-0.5">Ada tugas mandiri / piket</div>
+                    <div class="text-xl font-black text-amber-dark mt-1">{{ kepsekOverviewData.siswaSakitCount ?? 0 }} Sakit</div>
+                    <div class="text-[10px] text-subtext mt-0.5">Izin: {{ kepsekOverviewData.siswaIzinCount ?? 0 }}, Alpa: {{ kepsekOverviewData.siswaAlpaCount ?? 0 }}</div>
                 </div>
                 <div class="p-3.5 rounded-2xl bg-canvas border border-[#ECEAE4]">
                     <div class="text-[11px] font-bold text-subtext">Jam Pelajaran Kosong</div>
-                    <div class="text-xl font-black text-charcoal mt-1">0 Sesi</div>
-                    <div class="text-[10px] text-[#2E7D32] font-bold mt-0.5">Semua kelas tertangani</div>
+                    <div class="text-xl font-black text-charcoal mt-1">{{ kepsekOverviewData.siswaHadirPct ?? '0%' }}</div>
+                    <div class="text-[10px] text-[#2E7D32] font-bold mt-0.5">{{ kepsekOverviewData.siswaHadirCount ?? 0 }} siswa hadir</div>
                 </div>
             </div>
 

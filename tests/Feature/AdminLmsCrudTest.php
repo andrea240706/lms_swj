@@ -3,6 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\AcademicYear;
+use App\Models\Department;
+use App\Models\Rombel;
+use App\Models\Schedule;
+use App\Models\Subject;
+use App\Models\TeachingAssignment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -104,6 +109,185 @@ class AdminLmsCrudTest extends TestCase
             'start_time' => '07:15',
             'end_time' => '09:30',
             'status' => 'Aktif',
+        ]);
+    }
+
+    public function test_admin_can_enroll_student_into_rombel_with_capacity_guard(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $year = AcademicYear::factory()->create(['is_active' => true]);
+        $department = Department::factory()->create();
+        $rombel = Rombel::factory()->create([
+            'academic_year_id' => $year->id,
+            'department_id' => $department->id,
+            'capacity' => 1,
+        ]);
+
+        $this->actingAs($admin);
+
+        $this->post(route('admin.users.store'), [
+            'name' => 'Siswa Satu',
+            'username' => '1001',
+            'email' => 'siswa1@example.com',
+            'role' => 'siswa',
+            'is_active' => true,
+            'rombel_id' => $rombel->id,
+        ])->assertSessionHasNoErrors();
+
+        $student = User::query()->where('email', 'siswa1@example.com')->firstOrFail();
+
+        $this->assertDatabaseHas('rombel_students', [
+            'rombel_id' => $rombel->id,
+            'student_id' => $student->id,
+            'enrollment_status' => 'active',
+        ]);
+
+        $this->post(route('admin.users.store'), [
+            'name' => 'Siswa Dua',
+            'username' => '1002',
+            'email' => 'siswa2@example.com',
+            'role' => 'siswa',
+            'is_active' => true,
+            'rombel_id' => $rombel->id,
+        ])->assertSessionHasErrors('rombel_id');
+
+        $this->assertDatabaseMissing('users', ['email' => 'siswa2@example.com']);
+
+        $otherRombel = Rombel::factory()->create([
+            'academic_year_id' => $year->id,
+            'department_id' => $department->id,
+            'capacity' => 5,
+        ]);
+
+        $this->patch(route('admin.users.update', $student), [
+            'name' => $student->name,
+            'username' => $student->username,
+            'email' => $student->email,
+            'role' => 'siswa',
+            'is_active' => true,
+            'rombel_id' => $otherRombel->id,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseMissing('rombel_students', [
+            'rombel_id' => $rombel->id,
+            'student_id' => $student->id,
+        ]);
+        $this->assertDatabaseHas('rombel_students', [
+            'rombel_id' => $otherRombel->id,
+            'student_id' => $student->id,
+        ]);
+    }
+
+    public function test_admin_can_assign_teacher_rombel_and_schedule_using_ids(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $teacher = User::factory()->create(['role' => 'guru', 'name' => 'Guru Id']);
+        $year = AcademicYear::factory()->create(['is_active' => true]);
+        $department = Department::factory()->create();
+        $rombel = Rombel::factory()->create([
+            'academic_year_id' => $year->id,
+            'department_id' => $department->id,
+        ]);
+        $subject = Subject::factory()->create(['name' => 'Mapel Id', 'hours_per_week' => 4]);
+
+        $this->actingAs($admin);
+
+        $this->post(route('admin.teaching-assignments.store'), [
+            'academic_year_id' => $year->id,
+            'teacher_id' => $teacher->id,
+            'subject_id' => $subject->id,
+            'rombel_ids' => [$rombel->id],
+            'hours_per_week' => 4,
+            'room' => 'Lab 1',
+        ])->assertSessionHasNoErrors();
+
+        $assignment = TeachingAssignment::query()
+            ->where('teacher_id', $teacher->id)
+            ->where('rombel_id', $rombel->id)
+            ->where('subject_id', $subject->id)
+            ->first();
+        $this->assertNotNull($assignment);
+
+        $this->post(route('admin.schedules.store'), [
+            'academic_year_id' => $year->id,
+            'rombel_id' => $rombel->id,
+            'subject_id' => $subject->id,
+            'teacher_id' => $teacher->id,
+            'hari' => 'Selasa',
+            'jamKe' => 'Jam 1 - 3 (07:15 - 09:30)',
+            'ruang' => 'Lab 1',
+            'status' => 'Terjadwal',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('schedules', [
+            'teaching_assignment_id' => $assignment->id,
+            'day' => 'Selasa',
+            'time_slot' => 'Jam 1 - 3 (07:15 - 09:30)',
+        ]);
+
+        $this->patch(route('admin.homeroom.update'), [
+            'rombel_id' => $rombel->id,
+            'homeroom_teacher_id' => $teacher->id,
+            'ruang' => 'Ruang Baru',
+        ])->assertSessionHasNoErrors();
+
+        $rombel->refresh();
+        $this->assertSame($teacher->id, $rombel->homeroom_teacher_id);
+        $this->assertSame('Ruang Baru', $rombel->room);
+    }
+
+    public function test_admin_can_clone_schedule_to_another_rombel(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $sourceTeacher = User::factory()->create(['role' => 'guru']);
+        $targetTeacher = User::factory()->create(['role' => 'guru']);
+        $year = AcademicYear::factory()->create(['is_active' => true]);
+        $department = Department::factory()->create();
+        $sourceRombel = Rombel::factory()->create([
+            'academic_year_id' => $year->id,
+            'department_id' => $department->id,
+        ]);
+        $targetRombel = Rombel::factory()->create([
+            'academic_year_id' => $year->id,
+            'department_id' => $department->id,
+        ]);
+        $subject = Subject::factory()->create(['hours_per_week' => 4]);
+
+        $sourceAssignment = TeachingAssignment::factory()->create([
+            'academic_year_id' => $year->id,
+            'rombel_id' => $sourceRombel->id,
+            'subject_id' => $subject->id,
+            'teacher_id' => $sourceTeacher->id,
+            'room' => 'Lab 1',
+        ]);
+        $targetAssignment = TeachingAssignment::factory()->create([
+            'academic_year_id' => $year->id,
+            'rombel_id' => $targetRombel->id,
+            'subject_id' => $subject->id,
+            'teacher_id' => $targetTeacher->id,
+            'room' => 'Lab 2',
+        ]);
+        Schedule::create([
+            'teaching_assignment_id' => $sourceAssignment->id,
+            'day' => 'Senin',
+            'time_slot' => 'Jam 1 - 3 (07:15 - 09:30)',
+            'start_time' => '07:15',
+            'end_time' => '09:30',
+            'room' => 'Lab 1',
+            'status' => 'Aktif',
+        ]);
+
+        $this->actingAs($admin)->post(route('admin.schedules.clone'), [
+            'academic_year_id' => $year->id,
+            'from_rombel_id' => $sourceRombel->id,
+            'to_rombel_id' => $targetRombel->id,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('schedules', [
+            'teaching_assignment_id' => $targetAssignment->id,
+            'day' => 'Senin',
+            'time_slot' => 'Jam 1 - 3 (07:15 - 09:30)',
+            'room' => 'Lab 2',
         ]);
     }
 

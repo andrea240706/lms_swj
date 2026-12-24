@@ -1,12 +1,17 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { router } from '@inertiajs/vue3';
 import LmsIcon from '@/Components/Lms/LmsIcon.vue';
-import { masterTahunAjaran } from './adminData';
+import { useLmsStore } from '@/Stores/lmsStateStore';
+import AdminEmptyState from './AdminEmptyState.vue';
 
 const emit = defineEmits(['showToast']);
 
-const masterTahunAjaranList = ref(JSON.parse(JSON.stringify(masterTahunAjaran)));
+const { academicYears, activeAcademicYear } = useLmsStore();
+
+const noActiveYear = computed(() => {
+    return academicYears.value.length > 0 && !activeAcademicYear.value;
+});
 
 const isTaModalOpen = ref(false);
 const isEditingTa = ref(false);
@@ -26,7 +31,7 @@ const openAddTaModal = () => {
         id: null,
         tahun: '2027/2028',
         semester: 'Ganjil',
-        status: 'Arsip',
+        status: activeAcademicYear.value ? 'Arsip' : 'Aktif',
         mulai: '12 Juli 2027',
         selesai: '18 Des 2027',
         totalHariEfektif: 108,
@@ -55,9 +60,14 @@ const saveTa = () => {
         totalHariEfektif: taForm.value.totalHariEfektif,
     };
 
+    const onError = (errors) => {
+        emit('showToast', Object.values(errors)[0] || 'Tahun ajaran gagal disimpan.');
+    };
+
     if (isEditingTa.value) {
         router.patch(route('admin.academic-years.update', taForm.value.id), payload, {
             preserveScroll: true,
+            onError,
             onSuccess: () => {
                 isTaModalOpen.value = false;
             },
@@ -65,6 +75,7 @@ const saveTa = () => {
     } else {
         router.post(route('admin.academic-years.store'), payload, {
             preserveScroll: true,
+            onError,
             onSuccess: () => {
                 isTaModalOpen.value = false;
             },
@@ -83,7 +94,10 @@ const activateTahunAjaran = (ta) => {
             selesai: ta.selesai,
             totalHariEfektif: ta.totalHariEfektif,
         },
-        { preserveScroll: true }
+        {
+            preserveScroll: true,
+            onError: (errors) => emit('showToast', Object.values(errors)[0] || 'Tahun ajaran gagal diaktifkan.'),
+        }
     );
 };
 </script>
@@ -106,10 +120,27 @@ const activateTahunAjaran = (ta) => {
             </button>
         </div>
 
+        <!-- Peringatan tahun ajaran belum aktif -->
+        <div
+            v-if="noActiveYear"
+            class="rounded-2xl bg-amberpastel-light/70 border border-amberpastel/40 px-4 py-3 text-xs font-bold text-amberpastel-dark"
+        >
+            Sudah ada tahun ajaran, tetapi belum ada yang berstatus Aktif. Aktifkan salah satu agar rombel, plotting, dan jadwal bisa dibuat.
+        </div>
+
+        <AdminEmptyState
+            v-if="academicYears.length === 0"
+            title="Belum ada Tahun Ajaran"
+            description="Tahun ajaran adalah langkah pertama. Setelah membuat tahun ajaran aktif, menu Jurusan, Mapel, Rombel, Plotting, dan Jadwal dapat digunakan."
+            icon="clock"
+            action-label="+ Tambah Tahun Ajaran"
+            @action="openAddTaModal"
+        />
+
         <!-- List Tahun Ajaran Cards -->
-        <div class="space-y-3">
+        <div v-if="academicYears.length > 0" class="space-y-3">
             <div
-                v-for="ta in masterTahunAjaranList"
+                v-for="ta in academicYears"
                 :key="ta.id"
                 class="bg-white rounded-[24px] p-4 border border-[#ECEAE4] soft-shadow flex items-center justify-between gap-3 flex-wrap hover:border-charcoal/30 transition-all"
             >

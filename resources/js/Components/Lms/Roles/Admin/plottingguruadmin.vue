@@ -3,60 +3,86 @@ import { computed, ref } from 'vue';
 import { router } from '@inertiajs/vue3';
 import LmsIcon from '@/Components/Lms/LmsIcon.vue';
 import { useLmsStore } from '@/Stores/lmsStateStore';
-import {
-    initialPlottingGuruMapel,
-    masterGuruList,
-    masterMapel,
-    masterRombel,
-    masterRuanganList,
-} from './adminData';
+import AdminEmptyState from './AdminEmptyState.vue';
 
-const emit = defineEmits(['showToast']);
+const emit = defineEmits(['showToast', 'selectTab']);
 
-const { selectedAcademicYearId, selectedAcademicYearLabel } = useLmsStore();
+const {
+    selectedAcademicYearId,
+    selectedAcademicYearLabel,
+    activeAcademicYear,
+    plottingGuruList: plottingGuruMapel,
+    mapelList: masterMapelList,
+    rombelList,
+    teachersList: allGuruList,
+    roomsList: masterRuanganList,
+} = useLmsStore();
 
-const plottingGuruMapel = ref(JSON.parse(JSON.stringify(initialPlottingGuruMapel)));
-const masterMapelList = ref(JSON.parse(JSON.stringify(masterMapel)));
-const masterRombelList = ref(JSON.parse(JSON.stringify(masterRombel)));
-
-const allGuruList = computed(() => masterGuruList);
 const filteredPlottingGuru = computed(() => {
     return plottingGuruMapel.value.filter((item) => item.academicYearId === selectedAcademicYearId.value);
 });
 const filteredRombelList = computed(() => {
-    return masterRombelList.value.filter((rombel) => rombel.academicYearId === selectedAcademicYearId.value);
+    return rombelList.value.filter((rombel) => rombel.academicYearId === selectedAcademicYearId.value);
 });
+
+const prerequisite = computed(() => {
+    if (!activeAcademicYear.value) {
+        return { message: 'Buat dan aktifkan Tahun Ajaran terlebih dahulu.', label: 'Atur Tahun Ajaran', tab: 'tahunajaran' };
+    }
+    if (filteredRombelList.value.length === 0) {
+        return { message: `Belum ada rombel pada tahun ajaran ${selectedAcademicYearLabel.value}.`, label: 'Buka Rombel', tab: 'rombel' };
+    }
+    if (masterMapelList.value.length === 0) {
+        return { message: 'Belum ada mata pelajaran yang dapat diploting.', label: 'Buka Mata Pelajaran', tab: 'matapelajaran' };
+    }
+    if (allGuruList.value.length === 0) {
+        return { message: 'Belum ada akun guru yang dapat diploting.', label: 'Buka Pengguna', tab: 'pengguna' };
+    }
+    return null;
+});
+
+const canAddPlotting = computed(() => prerequisite.value === null);
+const handleEmptyStateAction = () => {
+    if (prerequisite.value) {
+        emit('selectTab', prerequisite.value.tab);
+        return;
+    }
+    openAddGuruMapelModal();
+};
 
 // Modal: Tambah Plotting Guru Mapel
 const isGuruMapelModalOpen = ref(false);
 const guruMapelForm = ref({
-    guruName: 'Hendra Gunawan, S.T',
-    nip: '19850314 201101 1 004',
-    mapel: 'Pemeliharaan Mesin Sepeda Motor',
-    rombelList: ['X TBSM A'],
+    teacherId: null,
+    subjectId: null,
+    rombelIds: [],
     totalJam: 12,
-    ruang: 'Bengkel TBSM 1',
+    ruang: '',
 });
 
 const openAddGuruMapelModal = () => {
-    if (!filteredRombelList.value.length) {
-        emit('showToast', 'Belum ada rombel pada tahun ajaran terpilih.');
+    if (prerequisite.value) {
+        emit('showToast', prerequisite.value.message);
         return;
     }
 
     guruMapelForm.value = {
-        guruName: allGuruList.value[0]?.name || '',
-        nip: allGuruList.value[0]?.nip || '',
-        mapel: masterMapelList.value[0]?.name || '',
-        rombelList: [filteredRombelList.value[0].name],
+        teacherId: allGuruList.value[0]?.id ?? null,
+        subjectId: masterMapelList.value[0]?.id ?? null,
+        rombelIds: [filteredRombelList.value[0].id],
         totalJam: 12,
-        ruang: masterRuanganList[0] || '-',
+        ruang: masterRuanganList.value[0] || '-',
     };
     isGuruMapelModalOpen.value = true;
 };
 
 const saveGuruMapel = () => {
-    if (!guruMapelForm.value.rombelList || guruMapelForm.value.rombelList.length === 0) {
+    if (!guruMapelForm.value.teacherId || !guruMapelForm.value.subjectId) {
+        emit('showToast', 'Pilih guru dan mata pelajaran terlebih dahulu.');
+        return;
+    }
+
+    if (!guruMapelForm.value.rombelIds || guruMapelForm.value.rombelIds.length === 0) {
         emit('showToast', 'Pilih minimal satu rombel kelas.');
         return;
     }
@@ -65,15 +91,17 @@ const saveGuruMapel = () => {
         route('admin.teaching-assignments.store'),
         {
             academic_year_id: selectedAcademicYearId.value,
-            guruName: guruMapelForm.value.guruName,
-            nip: guruMapelForm.value.nip,
-            mapel: guruMapelForm.value.mapel,
-            rombelList: [...guruMapelForm.value.rombelList],
-            totalJam: Number(guruMapelForm.value.totalJam),
-            ruang: guruMapelForm.value.ruang,
+            teacher_id: guruMapelForm.value.teacherId,
+            subject_id: guruMapelForm.value.subjectId,
+            rombel_ids: [...guruMapelForm.value.rombelIds],
+            hours_per_week: Number(guruMapelForm.value.totalJam),
+            room: guruMapelForm.value.ruang,
         },
         {
             preserveScroll: true,
+            onError: (errors) => {
+                emit('showToast', Object.values(errors)[0] || 'Plotting guru gagal disimpan.');
+            },
             onSuccess: () => {
                 isGuruMapelModalOpen.value = false;
             },
@@ -94,14 +122,28 @@ const saveGuruMapel = () => {
             <button
                 type="button"
                 @click="openAddGuruMapelModal"
-                class="px-4 py-2 rounded-2xl bg-charcoal text-white text-xs font-bold hover:bg-black active:scale-95 transition-all cursor-pointer shadow-xs shrink-0 flex items-center gap-1.5 self-start sm:self-auto"
+                :disabled="!canAddPlotting"
+                :title="prerequisite?.message || ''"
+                class="px-4 py-2 rounded-2xl bg-charcoal text-white text-xs font-bold hover:bg-black active:scale-95 transition-all cursor-pointer shadow-xs shrink-0 flex items-center gap-1.5 self-start sm:self-auto disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-charcoal"
             >
                 <span>+ Plot Guru Mapel</span>
             </button>
         </div>
 
+        <AdminEmptyState
+            v-if="filteredPlottingGuru.length === 0"
+            :title="prerequisite ? 'Plotting belum dapat ditambahkan' : 'Belum ada Plotting Guru Mapel'"
+            :description="prerequisite
+                ? 'Plotting guru membutuhkan tahun ajaran aktif, rombel, mata pelajaran, dan akun guru.'
+                : `Belum ada guru yang diploting untuk tahun ajaran ${selectedAcademicYearLabel}.`"
+            :action-label="prerequisite ? prerequisite.label : '+ Plot Guru Mapel'"
+            :note="prerequisite?.message || ''"
+            icon="task"
+            @action="handleEmptyStateAction"
+        />
+
         <!-- List Cards -->
-        <div class="space-y-3">
+        <div v-if="filteredPlottingGuru.length > 0" class="space-y-3">
             <div
                 v-for="g in filteredPlottingGuru"
                 :key="g.id"
@@ -165,11 +207,10 @@ const saveGuruMapel = () => {
                         <div>
                             <label class="block font-extrabold text-charcoal mb-1">Guru Pengampu</label>
                             <select
-                                v-model="guruMapelForm.guruName"
-                                @change="guruMapelForm.nip = allGuruList.find(g => g.name === guruMapelForm.guruName)?.nip || ''"
+                                v-model="guruMapelForm.teacherId"
                                 class="w-full bg-canvas border border-[#ECEAE4] rounded-2xl px-3 py-2 text-xs text-charcoal focus:outline-none focus:border-charcoal/40 font-bold"
                             >
-                                <option v-for="g in allGuruList" :key="g.nip" :value="g.name">
+                                <option v-for="g in allGuruList" :key="g.id" :value="g.id">
                                     {{ g.name }} ({{ g.bidang }})
                                 </option>
                             </select>
@@ -178,10 +219,10 @@ const saveGuruMapel = () => {
                         <div>
                             <label class="block font-extrabold text-charcoal mb-1">Mata Pelajaran</label>
                             <select
-                                v-model="guruMapelForm.mapel"
+                                v-model="guruMapelForm.subjectId"
                                 class="w-full bg-canvas border border-[#ECEAE4] rounded-2xl px-3 py-2 text-xs text-charcoal focus:outline-none focus:border-charcoal/40 font-bold"
                             >
-                                <option v-for="m in masterMapelList" :key="m.code" :value="m.name">
+                                <option v-for="m in masterMapelList" :key="m.code ?? m.id" :value="m.id">
                                     [{{ m.code }}] {{ m.name }} ({{ m.jurusan }})
                                 </option>
                             </select>
@@ -197,8 +238,8 @@ const saveGuruMapel = () => {
                                 >
                                     <input
                                         type="checkbox"
-                                        :value="r.name"
-                                        v-model="guruMapelForm.rombelList"
+                                        :value="r.id"
+                                        v-model="guruMapelForm.rombelIds"
                                         class="rounded text-charcoal focus:ring-0"
                                     />
                                     <span class="text-xs font-bold text-charcoal">{{ r.name }}</span>

@@ -1,20 +1,18 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import LmsIcon from '@/Components/Lms/LmsIcon.vue';
 import { useLmsStore } from '@/Stores/lmsStateStore';
-import {
-    initialJadwalMingguan,
-    initialUsersList,
-    masterRombel,
-} from './adminData';
+import AdminSetupGuide from './AdminSetupGuide.vue';
 
 const emit = defineEmits(['selectTab', 'showToast']);
 
-const { selectedAcademicYearId, selectedAcademicYearLabel } = useLmsStore();
-
-const userList = ref(JSON.parse(JSON.stringify(initialUsersList)));
-const masterRombelList = ref(JSON.parse(JSON.stringify(masterRombel)));
-const jadwalMingguan = ref(JSON.parse(JSON.stringify(initialJadwalMingguan)));
+const {
+    selectedAcademicYearId,
+    selectedAcademicYearLabel,
+    usersList: userList,
+    rombelList: masterRombelList,
+    jadwalList: jadwalMingguan,
+} = useLmsStore();
 
 const totalSiswa = computed(() => userList.value.filter((user) => user.role === 'siswa').length);
 const totalGuru = computed(() => userList.value.filter((user) => ['guru', 'wali'].includes(user.role)).length);
@@ -39,6 +37,8 @@ const filteredJadwal = computed(() => {
                 </p>
             </div>
         </div>
+
+        <AdminSetupGuide @selectTab="emit('selectTab', $event)" />
 
         <!-- 4 Operational KPI Cards -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -108,50 +108,5 @@ const filteredJadwal = computed(() => {
             </div>
         </div>
 
-        <!-- Live Log Aktivitas Operator -->
-        <div class="space-y-3.5">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-sage-dark"></span>
-                    <h3 class="text-sm font-black text-charcoal uppercase tracking-wider">
-                        Log Mutasi &amp; Aktivitas
-                    </h3>
-                </div>
-                <span class="text-[11px] font-bold text-subtext">Realtime</span>
-            </div>
-
-            <div class="bg-white rounded-[26px] p-4 border border-[#ECEAE4] soft-shadow space-y-3">
-                <div class="space-y-3 text-xs">
-                    <div class="flex items-start gap-2.5 pb-2.5 border-b border-[#F2F0EC]">
-                        <span class="w-2 h-2 rounded-full bg-[#2E7D32] mt-1.5 shrink-0"></span>
-                        <div>
-                            <div class="font-extrabold text-charcoal">Sinkronisasi Dapodik Berhasil</div>
-                            <div class="text-[10px] text-subtext">Hari ini, 06:30 WIB • {{ totalSiswa }} data siswa diverifikasi</div>
-                        </div>
-                    </div>
-                    <div class="flex items-start gap-2.5 pb-2.5 border-b border-[#F2F0EC]">
-                        <span class="w-2 h-2 rounded-full bg-sky-dark mt-1.5 shrink-0"></span>
-                        <div>
-                            <div class="font-extrabold text-charcoal">Aktivasi Akun: Dimas Anggara (XII RPL 2)</div>
-                            <div class="text-[10px] text-subtext">Hari ini, 07:15 WIB • Status akun diaktifkan kembali</div>
-                        </div>
-                    </div>
-                    <div class="flex items-start gap-2.5 pb-2.5 border-b border-[#F2F0EC]">
-                        <span class="w-2 h-2 rounded-full bg-lavender-dark mt-1.5 shrink-0"></span>
-                        <div>
-                            <div class="font-extrabold text-charcoal">Plotting Wali Kelas X DKV 1</div>
-                            <div class="text-[10px] text-subtext">Kemarin, 14:20 WIB • Siti Rahma, M.Pd disahkan</div>
-                        </div>
-                    </div>
-                    <div class="flex items-start gap-2.5">
-                        <span class="w-2 h-2 rounded-full bg-amberpastel-dark mt-1.5 shrink-0"></span>
-                        <div>
-                            <div class="font-extrabold text-charcoal">Publikasi Pengumuman ATS Ganjil</div>
-                            <div class="text-[10px] text-subtext">Kemarin, 10:00 WIB • Ditayangkan ke seluruh pengguna</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
     </div>
 </template>

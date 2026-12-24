@@ -30,7 +30,7 @@ const props = defineProps({
     },
 });
 
-defineEmits(['openMenu', 'openProfile', 'openNotification', 'toggleSidebar', 'openSettings', 'update:selectedAcademicYearId']);
+const emit = defineEmits(['openMenu', 'openProfile', 'openNotification', 'toggleSidebar', 'openSettings', 'update:selectedAcademicYearId']);
 
 const { academicYears: storeAcademicYears, selectedAcademicYearId: storeSelectedAcademicYearId } = useLmsStore();
 
@@ -42,11 +42,33 @@ const activeAcademicYearId = computed(() => {
     return props.selectedAcademicYearId ?? storeSelectedAcademicYearId.value;
 });
 
-const selectedAcademicYearLabel = computed(() => {
-    const selected = availableAcademicYears.value.find((year) => year.id === activeAcademicYearId.value);
-
-    return selected ? `${selected.tahun} • ${selected.semester}` : '-';
+const selectedYear = computed(() => {
+    return availableAcademicYears.value.find((year) => year.id === activeAcademicYearId.value) || null;
 });
+
+const currentActiveYear = computed(() => {
+    return availableAcademicYears.value.find((year) => year.status === 'Aktif') || null;
+});
+
+const hasAcademicYears = computed(() => availableAcademicYears.value.length > 0);
+
+const isSelectedYearArchive = computed(() => {
+    return Boolean(selectedYear.value && selectedYear.value.status !== 'Aktif');
+});
+
+const selectedAcademicYearLabel = computed(() => {
+    if (!selectedYear.value) {
+        return 'Belum ada Tahun Ajaran';
+    }
+
+    return `${selectedYear.value.tahun} • ${selectedYear.value.semester}`;
+});
+
+const useActiveAcademicYear = () => {
+    if (currentActiveYear.value) {
+        emit('update:selectedAcademicYearId', currentActiveYear.value.id);
+    }
+};
 </script>
 
 <template>
@@ -135,16 +157,33 @@ const selectedAcademicYearLabel = computed(() => {
                 <div class="flex items-center gap-2 bg-white px-2.5 sm:px-3.5 py-2 rounded-2xl border border-[#ECEAE4] soft-shadow text-[11px] sm:text-xs font-bold text-charcoal">
                     <span class="hidden sm:inline text-subtext">T.A</span>
                     <select
-                        v-if="showAcademicYearSelector"
+                        v-if="showAcademicYearSelector && hasAcademicYears"
                         :value="activeAcademicYearId ?? ''"
                         class="bg-transparent text-[11px] sm:text-xs font-black text-charcoal focus:outline-none cursor-pointer max-w-[8.5rem] sm:max-w-none"
+                        title="Pilih tahun ajaran yang ditampilkan"
                         @change="$emit('update:selectedAcademicYearId', $event.target.value ? Number($event.target.value) : null)"
                     >
                         <option v-for="year in availableAcademicYears" :key="year.id" :value="year.id">
-                            {{ year.tahun }} • {{ year.semester }}
+                            {{ year.tahun }} • {{ year.semester }}{{ year.status === 'Aktif' ? ' (Aktif)' : '' }}
                         </option>
                     </select>
-                    <span v-else class="whitespace-nowrap">{{ selectedAcademicYearLabel }}</span>
+                    <span v-else class="whitespace-nowrap text-subtext">{{ selectedAcademicYearLabel }}</span>
+
+                    <span
+                        v-if="showAcademicYearSelector && isSelectedYearArchive"
+                        class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full bg-amberpastel-light text-amberpastel-dark text-[10px] font-black"
+                    >
+                        Arsip
+                    </span>
+                    <button
+                        v-if="showAcademicYearSelector && isSelectedYearArchive && currentActiveYear"
+                        type="button"
+                        @click="useActiveAcademicYear"
+                        class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full bg-charcoal text-white text-[10px] font-bold hover:bg-black transition-colors cursor-pointer whitespace-nowrap"
+                        title="Kembali ke tahun ajaran aktif"
+                    >
+                        Ke Aktif
+                    </button>
                 </div>
 
                 <!-- Notification Bell Button -->

@@ -6,6 +6,8 @@ import {
     masterMapel,
     masterRombel,
     masterTahunAjaran,
+    masterGuruList,
+    masterRuanganList,
     initialPlottingWali,
     initialPlottingGuruMapel,
     initialJadwalMingguan,
@@ -42,21 +44,43 @@ const selectedAcademicYear = computed(() => {
 
 const selectedAcademicYearLabel = computed(() => {
     if (!selectedAcademicYear.value) {
-        return '-';
+        return 'Belum ada tahun ajaran';
     }
 
     return `${selectedAcademicYear.value.tahun} • ${selectedAcademicYear.value.semester}`;
 });
 
+const activeAcademicYear = computed(() => {
+    return academicYears.value.find((year) => year.status === 'Aktif') || null;
+});
+
+const isSelectedYearArchive = computed(() => {
+    return Boolean(selectedAcademicYear.value && selectedAcademicYear.value.status !== 'Aktif');
+});
+
 const setSelectedAcademicYear = (id) => {
+    if (id === null || id === undefined || id === '') {
+        selectedAcademicYearId.value = activeAcademicYear.value?.id ?? academicYears.value[0]?.id ?? null;
+        return;
+    }
+
     if (academicYears.value.some((year) => year.id === id)) {
         selectedAcademicYearId.value = id;
     }
 };
 
+const setSelectedActiveAcademicYear = () => {
+    if (activeAcademicYear.value) {
+        selectedAcademicYearId.value = activeAcademicYear.value.id;
+    }
+};
+
 const usersList = ref([...initialUsersList]);
+const departmentsList = ref([...masterJurusan]);
 const rombelList = ref([...masterRombel]);
 const mapelList = ref([...masterMapel]);
+const teachersList = ref([...masterGuruList]);
+const roomsList = ref([...masterRuanganList]);
 const jadwalList = ref([...initialJadwalMingguan]);
 const plottingWaliList = ref([...initialPlottingWali]);
 const plottingGuruList = ref([...initialPlottingGuruMapel]);
@@ -167,18 +191,26 @@ const initializeLmsData = (lmsData) => {
 
     const result = applyLmsData(lmsData);
 
+    const previousActiveYearId = activeAcademicYear.value?.id ?? null;
+    const previousSelectedYearId = selectedAcademicYearId.value;
+
     academicYears.value = [...(result.admin.academicYears || masterTahunAjaran)];
 
-    const activeYear = academicYears.value.find((year) => year.status === 'Aktif') || academicYears.value[0];
+    const activeYear = activeAcademicYear.value || academicYears.value[0];
     const selectionIsValid = academicYears.value.some((year) => year.id === selectedAcademicYearId.value);
+    const followedPreviousActive =
+        previousActiveYearId !== null && previousSelectedYearId === previousActiveYearId;
 
-    if (!selectionIsValid) {
+    if (!selectionIsValid || (followedPreviousActive && activeYear && activeYear.id !== previousSelectedYearId)) {
         selectedAcademicYearId.value = activeYear?.id ?? null;
     }
 
     usersList.value = [...result.admin.users];
+    departmentsList.value = [...result.admin.departments];
     rombelList.value = [...result.admin.rombels];
     mapelList.value = [...result.admin.subjects];
+    teachersList.value = [...result.admin.teachers];
+    roomsList.value = [...result.admin.rooms];
     jadwalList.value = [...result.admin.schedules];
     plottingWaliList.value = [...result.admin.plottingWali];
     plottingGuruList.value = [...result.admin.plottingGuru];
@@ -204,10 +236,16 @@ export const useLmsStore = () => {
         selectedAcademicYearId,
         selectedAcademicYear,
         selectedAcademicYearLabel,
+        activeAcademicYear,
+        isSelectedYearArchive,
         setSelectedAcademicYear,
+        setSelectedActiveAcademicYear,
         usersList,
+        departmentsList,
         rombelList,
         mapelList,
+        teachersList,
+        roomsList,
         jadwalList,
         plottingWaliList,
         plottingGuruList,

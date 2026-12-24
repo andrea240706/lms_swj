@@ -123,8 +123,17 @@ class TeachingAssignmentController extends Controller
      */
     private function resolveRombels(array $data, ?int $academicYearId = null): Collection
     {
+        if (! empty($data['rombel_ids'])) {
+            return Rombel::query()
+                ->whereIn('id', $data['rombel_ids'])
+                ->when($academicYearId !== null, fn ($query) => $query->where('academic_year_id', $academicYearId))
+                ->get();
+        }
+
         if (! empty($data['rombel_id'])) {
-            $rombel = Rombel::query()->find($data['rombel_id']);
+            $rombel = Rombel::query()
+                ->when($academicYearId !== null, fn ($query) => $query->where('academic_year_id', $academicYearId))
+                ->find($data['rombel_id']);
 
             return collect($rombel ? [$rombel] : []);
         }

@@ -20,6 +20,9 @@ class UpdateScheduleRequest extends FormRequest
         return [
             'teaching_assignment_id' => ['nullable', 'integer', 'exists:teaching_assignments,id'],
             'academic_year_id' => ['nullable', 'integer', 'exists:academic_years,id'],
+            'rombel_id' => ['nullable', 'integer', 'exists:rombels,id'],
+            'subject_id' => ['nullable', 'integer', 'exists:subjects,id'],
+            'teacher_id' => ['nullable', 'integer', 'exists:users,id'],
             'day' => ['nullable', 'string', 'max:20'],
             'hari' => ['nullable', 'string', 'max:20'],
             'time_slot' => ['nullable', 'string', 'max:50'],

@@ -141,6 +141,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])
         Route::delete('/plotting/{teachingAssignment}', [AdminTeachingAssignmentController::class, 'destroy'])->name('teaching-assignments.destroy');
 
         Route::post('/jadwal', [AdminScheduleController::class, 'store'])->name('schedules.store');
+        Route::post('/jadwal/salin', [AdminScheduleController::class, 'clone'])->name('schedules.clone');
         Route::patch('/jadwal/{schedule}', [AdminScheduleController::class, 'update'])->name('schedules.update');
         Route::delete('/jadwal/{schedule}', [AdminScheduleController::class, 'destroy'])->name('schedules.destroy');
 

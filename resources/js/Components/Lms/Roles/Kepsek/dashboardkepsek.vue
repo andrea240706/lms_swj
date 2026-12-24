@@ -14,7 +14,7 @@ const emit = defineEmits(['selectTab', 'showToast']);
                     Pusat Kendali Eksekutif
                 </h2>
                 <p class="text-xs sm:text-[13px] text-charcoal/80 mt-1.5 max-w-xl leading-relaxed">
-                    Tahun Ajaran {{ kepsekOverviewData.tahunAjaran }} • Supervisi 42 Rombel, 68 Tenaga Pendidik, &amp; 1.240 Siswa
+                    Tahun Ajaran {{ kepsekOverviewData.tahunAjaran }} • Supervisi {{ kepsekOverviewData.totalRombel ?? 0 }} Rombel, {{ kepsekOverviewData.totalGuru ?? 0 }} Tenaga Pendidik, &amp; {{ kepsekOverviewData.totalSiswa ?? 0 }} Siswa
                 </p>
             </div>
         </div>
@@ -114,7 +114,7 @@ const emit = defineEmits(['selectTab', 'showToast']);
                         Keterlaksanaan KBM &amp; Kehadiran Siswa per Program Keahlian
                     </h3>
                     <p class="text-xs text-subtext mt-0.5">
-                        Evaluasi menyeluruh 5 kompetensi keahlian SMKN 1 Nusantara.
+                        Evaluasi menyeluruh {{ majorsData.length }} program keahlian pada tahun ajaran aktif.
                     </p>
                 </div>
                 <button

@@ -1,5 +1,4 @@
 <script setup>
-import { ref } from 'vue';
 import { router } from '@inertiajs/vue3';
 import LmsIcon from '@/Components/Lms/LmsIcon.vue';
 import { useLmsStore } from '@/Stores/lmsStateStore';
@@ -7,20 +6,6 @@ import { useLmsStore } from '@/Stores/lmsStateStore';
 const emit = defineEmits(['showToast']);
 
 const { systemSettings, toggleMaintenanceMode } = useLmsStore();
-const isBackingUp = ref(false);
-
-const handleRunBackup = () => {
-    isBackingUp.value = true;
-    emit('showToast', 'Memulai proses pencadangan basis data snapshot...');
-    setTimeout(() => {
-        isBackingUp.value = false;
-        const now = new Date();
-        const timeStr = `Hari ini, ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')} WIB`;
-        systemSettings.lastBackupTime = timeStr;
-        emit('showToast', 'Pencadangan basis data (snapshot SQL) berhasil disimpan.');
-    }, 1200);
-};
-
 const persistSettings = () => {
     router.put(
         route('admin.settings.update'),
@@ -186,15 +171,7 @@ const handleToggleMaintenance = () => {
                         Jadwal: {{ systemSettings.backupSchedule }} • Terakhir berhasil: <span class="font-bold text-charcoal">{{ systemSettings.lastBackupTime }}</span>
                     </div>
                 </div>
-                <button
-                    type="button"
-                    :disabled="isBackingUp"
-                    @click="handleRunBackup"
-                    class="cursor-pointer px-4 py-2.5 rounded-xl bg-charcoal text-white text-xs font-bold hover:bg-black active:scale-95 transition-all shadow-xs inline-flex items-center gap-1.5 shrink-0 disabled:opacity-50"
-                >
-                    <LmsIcon name="download" className="w-3.5 h-3.5" />
-                    <span>{{ isBackingUp ? 'Mencadangkan...' : 'Cadangkan Sekarang' }}</span>
-                </button>
+
             </div>
         </div>
     </div>

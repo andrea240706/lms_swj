@@ -3,44 +3,99 @@ import { computed, ref } from 'vue';
 import { router } from '@inertiajs/vue3';
 import LmsIcon from '@/Components/Lms/LmsIcon.vue';
 import { useLmsStore } from '@/Stores/lmsStateStore';
-import { masterGuruList, masterJurusan, masterRombel, masterRuanganList } from './adminData';
+import AdminEmptyState from './AdminEmptyState.vue';
 
-const emit = defineEmits(['showToast']);
+const emit = defineEmits(['showToast', 'selectTab']);
 
-const { selectedAcademicYearId, selectedAcademicYearLabel } = useLmsStore();
+const {
+    selectedAcademicYearId,
+    selectedAcademicYearLabel,
+    activeAcademicYear,
+    rombelList,
+    departmentsList,
+    teachersList,
+    roomsList,
+} = useLmsStore();
 
-const masterRombelList = ref(JSON.parse(JSON.stringify(masterRombel)));
-const masterJurusanList = ref(JSON.parse(JSON.stringify(masterJurusan)));
-
-const allGuruList = computed(() => masterGuruList);
 const filteredRombelList = computed(() => {
-    return masterRombelList.value.filter((rombel) => rombel.academicYearId === selectedAcademicYearId.value);
+    return rombelList.value.filter((rombel) => rombel.academicYearId === selectedAcademicYearId.value);
 });
+
+const canAddRombel = computed(() => {
+    return Boolean(selectedAcademicYearId.value) && departmentsList.value.length > 0;
+});
+
+const prerequisiteMessage = computed(() => {
+    if (!activeAcademicYear.value) {
+        return 'Buat dan aktifkan Tahun Ajaran terlebih dahulu.';
+    }
+    if (departmentsList.value.length === 0) {
+        return 'Tambahkan minimal satu Jurusan terlebih dahulu.';
+    }
+    return '';
+});
+
+const emptyStateTitle = computed(() => {
+    return canAddRombel.value ? 'Belum ada Rombel' : 'Rombel belum dapat ditambahkan';
+});
+
+const emptyStateDescription = computed(() => {
+    return canAddRombel.value
+        ? `Belum ada rombel pada tahun ajaran ${selectedAcademicYearLabel.value}. Tambahkan rombel untuk mulai menyusun kelas.`
+        : 'Rombel membutuhkan tahun ajaran aktif dan data jurusan.';
+});
+
+const emptyStateActionLabel = computed(() => {
+    if (!activeAcademicYear.value) {
+        return 'Atur Tahun Ajaran';
+    }
+    if (departmentsList.value.length === 0) {
+        return 'Buka Jurusan';
+    }
+    return '+ Tambah Rombel';
+});
+
+const handleEmptyStateAction = () => {
+    if (!activeAcademicYear.value) {
+        emit('selectTab', 'tahunajaran');
+        return;
+    }
+    if (departmentsList.value.length === 0) {
+        emit('selectTab', 'jurusan');
+        return;
+    }
+    openAddModal();
+};
 
 const isModalOpen = ref(false);
 const isEditing = ref(false);
 const rombelForm = ref({
     code: '',
     name: '',
-    jurusan: 'TBSM',
+    jurusan: '',
     tingkat: 'Kelas X',
     kapasitas: 36,
     terisi: 0,
-    ruang: 'Bengkel TBSM 1',
-    wali: 'Hendra Gunawan, S.T',
+    ruang: '',
+    wali: '',
 });
 
 const openAddModal = () => {
+    if (!canAddRombel.value) {
+        emit('showToast', prerequisiteMessage.value);
+        return;
+    }
+
     isEditing.value = false;
     rombelForm.value = {
         code: `RMB-${Date.now()}`,
         name: '',
-        jurusan: masterJurusanList.value[0]?.code || 'TBSM',
+        jurusan: departmentsList.value[0]?.code || '',
         tingkat: 'Kelas X',
         kapasitas: 36,
         terisi: 0,
-        ruang: masterRuanganList[0] || 'Ruang Teori 1',
-        wali: allGuruList.value[0]?.name || '',
+        ruang: roomsList.value[0] || '',
+        wali: teachersList.value[0]?.name || '',
     };
     isModalOpen.value = true;
 };
@@ -67,9 +122,14 @@ const saveRombel = () => {
         academic_year_id: selectedAcademicYearId.value,
     };
 
+    const onError = (errors) => {
+        emit('showToast', Object.values(errors)[0] || 'Rombel gagal disimpan.');
+    };
+
     if (isEditing.value && rombelForm.value.id) {
         router.patch(route('admin.rombels.update', rombelForm.value.id), payload, {
             preserveScroll: true,
+            onError,
             onSuccess: () => {
                 isModalOpen.value = false;
             },
@@ -77,6 +137,7 @@ const saveRombel = () => {
     } else {
         router.post(route('admin.rombels.store'), payload, {
             preserveScroll: true,
+            onError,
             onSuccess: () => {
                 isModalOpen.value = false;
             },
@@ -85,13 +146,20 @@ const saveRombel = () => {
 };
 
 const deleteRombel = (code) => {
-    const target = masterRombelList.value.find((r) => r.code === code);
+    const target = rombelList.value.find((r) => r.code === code);
     if (!target?.id) {
         emit('showToast', 'Data rombel tidak ditemukan.');
         return;
     }
-    router.delete(route('admin.rombels.destroy', target.id), { preserveScroll: true });
+    if (!window.confirm('Hapus rombel [' + target.name + ']? Tindakan ini tidak dapat dibatalkan.')) {
+        return;
+    }
+    router.delete(route('admin.rombels.destroy', target.id), {
+        preserveScroll: true,
+        onError: (errors) => emit('showToast', Object.values(errors)[0] || 'Rombel gagal dihapus.'),
+    });
 };
+
 </script>
 
 <template>
@@ -107,14 +175,26 @@ const deleteRombel = (code) => {
             <button
                 type="button"
                 @click="openAddModal"
-                class="px-4 py-2 rounded-2xl bg-charcoal text-white text-xs font-bold hover:bg-black active:scale-95 transition-all cursor-pointer shadow-xs flex items-center gap-1.5 self-start sm:self-auto"
+                :disabled="!canAddRombel"
+                :title="prerequisiteMessage"
+                class="px-4 py-2 rounded-2xl bg-charcoal text-white text-xs font-bold hover:bg-black active:scale-95 transition-all cursor-pointer shadow-xs flex items-center gap-1.5 self-start sm:self-auto disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-charcoal"
             >
                 <span>+ Tambah Rombel</span>
             </button>
         </div>
 
+        <AdminEmptyState
+            v-if="filteredRombelList.length === 0"
+            :title="emptyStateTitle"
+            :description="emptyStateDescription"
+            :action-label="emptyStateActionLabel"
+            :note="prerequisiteMessage"
+            icon="home"
+            @action="handleEmptyStateAction"
+        />
+
         <!-- Grid Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+        <div v-if="filteredRombelList.length > 0" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
             <div
                 v-for="r in filteredRombelList"
                 :key="r.code"
@@ -206,7 +286,7 @@ const deleteRombel = (code) => {
                                     v-model="rombelForm.jurusan"
                                     class="w-full bg-canvas border border-[#ECEAE4] rounded-2xl px-3 py-2.5 text-xs text-charcoal focus:outline-none focus:border-charcoal/40 font-bold"
                                 >
-                                    <option v-for="j in masterJurusanList" :key="j.code" :value="j.code">
+                                    <option v-for="j in departmentsList" :key="j.code" :value="j.code">
                                         {{ j.name }} ({{ j.code }})
                                     </option>
                                 </select>
@@ -218,7 +298,7 @@ const deleteRombel = (code) => {
                                 v-model="rombelForm.wali"
                                 class="w-full bg-canvas border border-[#ECEAE4] rounded-2xl px-3 py-2.5 text-xs text-charcoal focus:outline-none focus:border-charcoal/40 font-bold"
                             >
-                                <option v-for="g in allGuruList" :key="g.nip" :value="g.name">
+                                <option v-for="g in teachersList" :key="g.nip" :value="g.name">
                                     {{ g.name }} ({{ g.bidang }})
                                 </option>
                             </select>
@@ -230,7 +310,7 @@ const deleteRombel = (code) => {
                                     v-model="rombelForm.ruang"
                                     class="w-full bg-canvas border border-[#ECEAE4] rounded-2xl px-3 py-2.5 text-xs text-charcoal focus:outline-none focus:border-charcoal/40 font-bold"
                                 >
-                                    <option v-for="ruang in masterRuanganList" :key="ruang" :value="ruang">
+                                    <option v-for="ruang in roomsList" :key="ruang" :value="ruang">
                                         {{ ruang }}
                                     </option>
                                 </select>

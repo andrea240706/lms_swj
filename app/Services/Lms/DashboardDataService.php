@@ -114,6 +114,7 @@ class DashboardDataService
             'parent_phone' => $user->studentProfile?->parent_phone,
             'address' => $user->studentProfile?->address,
             'document_status' => $user->studentProfile?->document_status,
+            'rombel_ids' => $user->rombels->pluck('id')->values()->all(),
             'rombels' => $user->rombels->pluck('name')->values()->all(),
         ];
     }

@@ -3,19 +3,16 @@ import { computed, ref } from 'vue';
 import { router } from '@inertiajs/vue3';
 import LmsIcon from '@/Components/Lms/LmsIcon.vue';
 import { useLmsStore } from '@/Stores/lmsStateStore';
-import { masterGuruList, masterJurusan, masterRombel } from './adminData';
+import AdminEmptyState from './AdminEmptyState.vue';
 
 const emit = defineEmits(['showToast']);
 
-const { selectedAcademicYearId, selectedAcademicYearLabel } = useLmsStore();
+const { selectedAcademicYearId, selectedAcademicYearLabel, departmentsList, rombelList, teachersList } = useLmsStore();
 
-const masterJurusanList = ref(JSON.parse(JSON.stringify(masterJurusan)));
-const masterRombelList = ref(JSON.parse(JSON.stringify(masterRombel)));
-
-const allGuruList = computed(() => masterGuruList);
+const allGuruList = computed(() => teachersList.value);
 const filteredJurusanList = computed(() => {
-    return masterJurusanList.value.map((jurusan) => {
-        const rombels = masterRombelList.value.filter(
+    return departmentsList.value.map((jurusan) => {
+        const rombels = rombelList.value.filter(
             (rombel) =>
                 rombel.academicYearId === selectedAcademicYearId.value && rombel.jurusan === jurusan.code
         );
@@ -64,6 +61,10 @@ const saveJurusan = () => {
         return;
     }
 
+    const onError = (errors) => {
+        emit('showToast', Object.values(errors)[0] || 'Jurusan gagal disimpan.');
+    };
+
     if (isEditing.value && jurusanForm.value.id) {
         router.patch(route('admin.departments.update', jurusanForm.value.id), {
             code: jurusanForm.value.code,
@@ -71,6 +72,7 @@ const saveJurusan = () => {
             kepalaLab: jurusanForm.value.kepalaLab,
         }, {
             preserveScroll: true,
+            onError,
             onSuccess: () => {
                 isModalOpen.value = false;
             },
@@ -82,6 +84,7 @@ const saveJurusan = () => {
             kepalaLab: jurusanForm.value.kepalaLab,
         }, {
             preserveScroll: true,
+            onError,
             onSuccess: () => {
                 isModalOpen.value = false;
             },
@@ -90,13 +93,20 @@ const saveJurusan = () => {
 };
 
 const deleteJurusan = (code) => {
-    const target = masterJurusanList.value.find((j) => j.code === code);
+    const target = departmentsList.value.find((j) => j.code === code);
     if (!target?.id) {
         emit('showToast', 'Data jurusan tidak ditemukan.');
         return;
     }
-    router.delete(route('admin.departments.destroy', target.id), { preserveScroll: true });
+    if (!window.confirm('Hapus jurusan [' + target.name + ']? Tindakan ini tidak dapat dibatalkan.')) {
+        return;
+    }
+    router.delete(route('admin.departments.destroy', target.id), {
+        preserveScroll: true,
+        onError: (errors) => emit('showToast', Object.values(errors)[0] || 'Jurusan gagal dihapus.'),
+    });
 };
+
 </script>
 
 <template>
@@ -120,8 +130,17 @@ const deleteJurusan = (code) => {
             </button>
         </div>
 
+        <AdminEmptyState
+            v-if="departmentsList.length === 0"
+            title="Belum ada Jurusan"
+            description="Tambahkan kompetensi keahlian lebih dulu agar rombel dan mata pelajaran jurusan dapat dibuat."
+            icon="folder"
+            action-label="+ Tambah Jurusan"
+            @action="openAddModal"
+        />
+
         <!-- Grid Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div v-if="departmentsList.length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div
                 v-for="j in filteredJurusanList"
                 :key="j.code"

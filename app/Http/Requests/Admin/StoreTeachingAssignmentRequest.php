@@ -20,6 +20,8 @@ class StoreTeachingAssignmentRequest extends FormRequest
         return [
             'academic_year_id' => ['nullable', 'integer', 'exists:academic_years,id'],
             'rombel_id' => ['nullable', 'integer', 'exists:rombels,id'],
+            'rombel_ids' => ['nullable', 'array'],
+            'rombel_ids.*' => ['integer', 'exists:rombels,id'],
             'subject_id' => ['nullable', 'integer', 'exists:subjects,id'],
             'teacher_id' => ['nullable', 'integer', 'exists:users,id'],
             'hours_per_week' => ['nullable', 'integer', 'min:1', 'max:40'],

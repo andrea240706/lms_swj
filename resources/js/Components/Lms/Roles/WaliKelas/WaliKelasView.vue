@@ -48,13 +48,14 @@ watch(() => props.activeTab, () => {
 
 // Dynamic Page Titles
 const pageTitle = computed(() => {
+    const rombelName = rombelInfo.name || '-';
     const map = {
-        home: 'Dashboard Perwalian — X DKV 1',
+        home: `Dashboard Perwalian - ${rombelName}`,
         presensiPagi: 'Presensi Pagi Kelas (1x Sehari)',
-        siswaPerwalian: 'Data Siswa Perwalian — 36 Siswa',
+        siswaPerwalian: `Data Siswa Perwalian - ${students.value.length} Siswa`,
         rekapNilai: 'Rekap Nilai Kelas (Leger Semua Mapel)',
     };
-    return map[props.activeTab] || 'Perwalian Rombel X DKV 1';
+    return map[props.activeTab] || `Perwalian Rombel ${rombelName}`;
 });
 
 // Menggunakan state siswa terpusat dari useLmsStore (sinkron real-time dengan Kepsek & Guru)
@@ -94,6 +95,17 @@ const presensiCounters = computed(() => {
     return counts;
 });
 
+const todayLabel = computed(() => new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short' }));
+
+const warningStudents = computed(() => students.value.filter((s) => s.earlyWarning));
+
+const presentCount = computed(() => presensiCounters.value.Hadir + presensiCounters.value.Terlambat);
+
+const attendancePct = computed(() => {
+    if (!students.value.length) return 0;
+    return Math.round((presentCount.value / students.value.length) * 1000) / 10;
+});
+
 const setPresensiStatus = (studentId, status) => {
     let ket = 'Hadir apel pagi';
     if (status === 'Sakit') ket = 'Sakit (Surat keterangan diverifikasi)';
@@ -108,7 +120,7 @@ const markAllPresent = () => {
     students.value.forEach((s) => {
         updateStudentPresensi(s.id, 'Hadir', 'Hadir apel pagi');
     });
-    emit('showToast', 'Semua siswa (36 orang) ditandai Hadir pada apel pagi.');
+    emit('showToast', `Semua siswa (${students.value.length} orang) ditandai Hadir pada apel pagi.`);
 };
 
 const savePresensiPagi = () => {
@@ -133,6 +145,7 @@ const savePresensiPagi = () => {
             onSuccess: () => {
                 emit('showToast', 'Presensi pagi berhasil dikunci dan disimpan.');
             },
+            onError: (errors) => emit('showToast', Object.values(errors)[0] || 'Presensi pagi gagal disimpan.'),
         }
     );
 };
@@ -226,9 +239,18 @@ const addCounselingLog = () => {
                     newCounseling.value.action = '';
                     emit('showToast', 'Catatan pembinaan berhasil disimpan.');
                 },
+                onError: (errors) => emit('showToast', Object.values(errors)[0] || 'Catatan pembinaan gagal disimpan.'),
             }
         );
     }
+};
+
+const openWhatsAppReminder = (studentName, message, phone = '') => {
+    const digits = String(phone).replace(/\D/g, '');
+    const base = digits ? `https://wa.me/${digits}` : 'https://wa.me/';
+    const url = `${base}?text=${encodeURIComponent(message)}`;
+    window.open(url, '_blank', 'noopener');
+    emit('showToast', `WhatsApp dibuka untuk mengirim pesan kepada ${studentName}.`);
 };
 
 // ========================================================
@@ -370,8 +392,8 @@ const getGradeBadgeClass = (score, kkm) => {
                                     </span>
                                 </div>
                                 <div class="mt-2">
-                                    <div class="text-2xl font-black text-charcoal">94.4%</div>
-                                    <div class="text-[11px] font-medium text-subtext mt-0.5">34 dari 36 siswa hadir apel</div>
+                                    <div class="text-2xl font-black text-charcoal">{{ attendancePct }}%</div>
+                                    <div class="text-[11px] font-medium text-subtext mt-0.5">{{ presentCount }} dari {{ students.length }} siswa hadir apel</div>
                                 </div>
                             </div>
 
@@ -387,8 +409,8 @@ const getGradeBadgeClass = (score, kkm) => {
                                     </span>
                                 </div>
                                 <div class="mt-2">
-                                    <div class="text-2xl font-black text-blossom-dark">2 Siswa</div>
-                                    <div class="text-[11px] font-medium text-subtext mt-0.5">Alpa berturut-turut & tugas</div>
+                                    <div class="text-2xl font-black text-blossom-dark">{{ warningStudents.length }} Siswa</div>
+                                    <div class="text-[11px] font-medium text-subtext mt-0.5">Berdasarkan presensi & nilai</div>
                                 </div>
                             </div>
 
@@ -402,7 +424,7 @@ const getGradeBadgeClass = (score, kkm) => {
                                 </div>
                                 <div class="mt-2">
                                     <div class="text-2xl font-black text-charcoal">{{ legerStatistics.classAvg }}</div>
-                                    <div class="text-[11px] font-medium text-subtext mt-0.5">Tertinggi: {{ legerStatistics.highest }} (Bagas)</div>
+                                    <div class="text-[11px] font-medium text-subtext mt-1">Tertinggi: {{ legerStatistics.highest }}</div>
                                 </div>
                             </div>
 
@@ -416,7 +438,7 @@ const getGradeBadgeClass = (score, kkm) => {
                                 </div>
                                 <div class="mt-2">
                                     <div class="text-2xl font-black text-[#2E7D32]">{{ legerStatistics.tuntasPct }}%</div>
-                                    <div class="text-[11px] font-medium text-subtext mt-0.5">{{ legerStatistics.tuntasCount }} dari 36 siswa tuntas</div>
+                                    <div class="text-[11px] font-medium text-subtext mt-1">{{ legerStatistics.tuntasCount }} dari {{ students.length }} siswa tuntas</div>
                                 </div>
                             </div>
                         </div>
@@ -432,108 +454,66 @@ const getGradeBadgeClass = (score, kkm) => {
                                             Prioritas Pembinaan Siswa (Early Warning)
                                         </h3>
                                     </div>
-                                    <span class="text-[11px] font-bold text-subtext">2 Kasus Aktif</span>
+                                    <span class="text-[11px] font-bold text-subtext">{{ warningStudents.length }} Kasus Aktif</span>
                                 </div>
 
                                 <div class="space-y-3">
-                                    <!-- Case 1: Aldiansyah Putra -->
-                                    <div class="bg-white rounded-[24px] p-4 border border-[#ECEAE4] soft-shadow space-y-3">
+                                    <div
+                                        v-for="s in warningStudents"
+                                        :key="s.id"
+                                        class="bg-white rounded-[24px] p-4 border border-[#ECEAE4] soft-shadow space-y-3"
+                                    >
                                         <div class="flex items-start justify-between gap-3">
                                             <div class="flex items-center gap-3">
                                                 <img
-                                                    src="https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&auto=format&fit=crop&q=80"
-                                                    alt="Aldiansyah"
+                                                    :src="s.avatar"
+                                                    :alt="s.name"
                                                     class="w-11 h-11 rounded-full object-cover border border-[#E6E4DF] shrink-0"
                                                 />
                                                 <div>
                                                     <div class="flex items-center gap-2">
-                                                        <span class="text-sm font-extrabold text-charcoal">Aldiansyah Putra</span>
+                                                        <span class="text-sm font-extrabold text-charcoal">{{ s.name }}</span>
                                                         <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-blossom-light text-blossom-dark">
-                                                            Alpa 3x
+                                                            Early Warning
                                                         </span>
                                                     </div>
                                                     <div class="text-[11px] text-subtext">
-                                                        NISN: 009112001 • Wali: Bambang Supriyanto (0812-3456-7890)
+                                                        NISN: {{ s.nisn }} - Wali: {{ s.parentName }} ({{ s.parentPhone }})
                                                     </div>
                                                 </div>
                                             </div>
                                             <span class="text-xs font-black text-blossom-dark px-2.5 py-1 rounded-xl bg-blossom-light/60 shrink-0">
-                                                Avg: 68.5 (Remedial)
+                                                Avg: {{ calculateStudentAvg(s.grades) }}
                                             </span>
                                         </div>
 
                                         <p class="text-xs text-charcoal/80 bg-canvas rounded-2xl p-3 border border-[#ECEAE4] leading-relaxed">
-                                            ⚠️ <strong>Kasus:</strong> Tidak hadir tanpa keterangan selama 3 hari berturut-turut. Rata-rata nilai tugas di bawah KKM. Rekomendasi: Pemanggilan orang tua / koordinasi dengan Guru BK.
+                                            <strong>Kasus:</strong> {{ s.earlyWarningReason }}. Alpa: {{ s.rekapPresensi.alpa }} hari, hadir: {{ s.rekapPresensi.persen }}%.
                                         </p>
 
                                         <div class="flex items-center gap-2 pt-1">
                                             <button
                                                 type="button"
-                                                @click="$emit('showToast', 'Surat pemanggilan wali santri resmi diterbitkan untuk orang tua Aldiansyah Putra.')"
+                                                @click="openWhatsAppReminder(s.parentName, 'Assalamualaikum, kami mengundang Bapak/Ibu untuk hadir di sekolah membahas perkembangan belajar ' + s.name + '. Mohon konfirmasi jadwal kedatangan. Terima kasih.', s.parentPhone)"
                                                 class="flex-1 py-2 rounded-xl bg-charcoal text-white text-xs font-bold hover:bg-black active:scale-95 transition-all cursor-pointer shadow-xs"
                                             >
                                                 Panggil Orang Tua
                                             </button>
                                             <button
                                                 type="button"
-                                                @click="openStudentModal(students[0])"
-                                                class="px-3 py-2 rounded-xl bg-canvas border border-[#ECEAE4] text-charcoal text-xs font-bold hover:bg-white active:scale-95 transition-all cursor-pointer"
-                                            >
-                                                Buka Catatan Kasus
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    <!-- Case 2: Salsabila Azzahra -->
-                                    <div class="bg-white rounded-[24px] p-4 border border-[#ECEAE4] soft-shadow space-y-3">
-                                        <div class="flex items-start justify-between gap-3">
-                                            <div class="flex items-center gap-3">
-                                                <img
-                                                    src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80"
-                                                    alt="Salsabila"
-                                                    class="w-11 h-11 rounded-full object-cover border border-[#E6E4DF] shrink-0"
-                                                />
-                                                <div>
-                                                    <div class="flex items-center gap-2">
-                                                        <span class="text-sm font-extrabold text-charcoal">Salsabila Azzahra</span>
-                                                        <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-amberpastel-light text-amberpastel-dark">
-                                                            Tugas Menunggak
-                                                        </span>
-                                                    </div>
-                                                    <div class="text-[11px] text-subtext">
-                                                        NISN: 009112002 • Wali: Hj. Ratna Juwita (0813-8821-4321)
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <span class="text-xs font-black text-charcoal px-2.5 py-1 rounded-xl bg-canvas border border-[#ECEAE4] shrink-0">
-                                                Avg: 74.0
-                                            </span>
-                                        </div>
-
-                                        <p class="text-xs text-charcoal/80 bg-canvas rounded-2xl p-3 border border-[#ECEAE4] leading-relaxed">
-                                            📌 <strong>Kasus:</strong> 2 tugas praktikum kejuruan (Dasar DKV & Tipografi) belum dikumpulkan. Alasan: kendala laptop. Rekomendasi: Pinjam PC di Lab DKV sekolah.
-                                        </p>
-
-                                        <div class="flex items-center gap-2 pt-1">
-                                            <button
-                                                type="button"
-                                                @click="$emit('showToast', 'Pesan pengingat tugas berhasil dikirimkan ke WhatsApp Salsabila Azzahra.')"
-                                                class="flex-1 py-2 rounded-xl bg-charcoal text-white text-xs font-bold hover:bg-black active:scale-95 transition-all cursor-pointer shadow-xs"
-                                            >
-                                                Kirim Pengingat Tugas
-                                            </button>
-                                            <button
-                                                type="button"
-                                                @click="openStudentModal(students[1])"
+                                                @click="openStudentModal(s)"
                                                 class="px-3 py-2 rounded-xl bg-canvas border border-[#ECEAE4] text-charcoal text-xs font-bold hover:bg-white active:scale-95 transition-all cursor-pointer"
                                             >
                                                 Catat Bimbingan
                                             </button>
                                         </div>
                                     </div>
+
+                                    <div v-if="!warningStudents.length" class="bg-white rounded-[24px] p-4 border border-[#ECEAE4] text-xs text-subtext">
+                                        Tidak ada siswa yang memerlukan pembinaan prioritas saat ini.
+                                    </div>
                                 </div>
                             </div>
-
                             <!-- Right: Jadwal KBM Rombel Hari Ini -->
                             <div class="lg:col-span-5 space-y-3.5">
                                 <div class="flex items-center justify-between">
@@ -543,7 +523,7 @@ const getGradeBadgeClass = (score, kkm) => {
                                             Jadwal KBM Rombel Hari Ini
                                         </h3>
                                     </div>
-                                    <span class="text-[11px] font-bold text-subtext">Rabu, 28 Okt</span>
+                                    <span class="text-[11px] font-bold text-subtext">{{ todayLabel }}</span>
                                 </div>
 
                                 <div class="space-y-2.5">
@@ -578,7 +558,7 @@ const getGradeBadgeClass = (score, kkm) => {
 
                                 <!-- Pengurus Rombel Box -->
                                 <div class="bg-white rounded-[24px] p-4 border border-[#ECEAE4] soft-shadow">
-                                    <div class="text-xs font-black text-charcoal mb-2">Pengurus Kelas X DKV 1</div>
+                                    <div class="text-xs font-black text-charcoal mb-2">Pengurus Kelas {{ rombelInfo.name }}</div>
                                     <div class="grid grid-cols-2 gap-2 text-xs">
                                         <div class="p-2.5 rounded-xl bg-canvas border border-[#ECEAE4]">
                                             <div class="text-[10px] text-subtext font-bold uppercase">Ketua Kelas</div>
@@ -637,14 +617,7 @@ const getGradeBadgeClass = (score, kkm) => {
                             </div>
 
                             <div v-else class="flex items-center gap-2">
-                                <button
-                                    type="button"
-                                    @click="$emit('showToast', 'Mengunduh Rekap Presensi Rombel X DKV 1 (.xlsx)...')"
-                                    class="px-4 py-2 rounded-xl bg-charcoal text-white text-xs font-bold hover:bg-black active:scale-95 transition-all cursor-pointer shadow-xs flex items-center gap-1.5"
-                                >
-                                    <LmsIcon name="download" className="w-3.5 h-3.5" />
-                                    <span>Ekspor Excel</span>
-                                </button>
+                                <span class="text-[11px] font-medium text-subtext">Rekap mengikuti presensi yang telah dikunci.</span>
                             </div>
                         </div>
 
@@ -972,7 +945,7 @@ const getGradeBadgeClass = (score, kkm) => {
                                     </button>
                                     <button
                                         type="button"
-                                        @click="$emit('showToast', `Membuka WhatsApp ke wali santri ${s.parentName} (${s.parentPhone})...`)"
+                                        @click="openWhatsAppReminder(s.parentName, 'Assalamualaikum, pesan untuk orang tua/wali ' + s.name + ' terkait perkembangan belajar. Terima kasih.', s.parentPhone)"
                                         class="px-3 py-2 rounded-xl bg-canvas border border-[#ECEAE4] text-xs font-bold text-charcoal hover:bg-white active:scale-95 transition-all cursor-pointer"
                                         title="Hubungi Orang Tua via WhatsApp"
                                     >
@@ -991,22 +964,15 @@ const getGradeBadgeClass = (score, kkm) => {
                         <div class="hero-sky rounded-[28px] py-7 px-6 sm:py-8 sm:px-8 soft-shadow relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-4 min-h-[115px]">
                             <div>
                                 <h3 class="text-xl font-black text-charcoal">
-                                    Buku Leger Nilai Rombel X DKV 1
+                                    Buku Leger Nilai Rombel {{ rombelInfo.name }}
                                 </h3>
                                 <p class="text-xs text-charcoal/80 mt-0.5">
-                                    Rata-rata Kelas: <strong>{{ legerStatistics.classAvg }}</strong> • Ketuntasan: <strong>{{ legerStatistics.tuntasPct }}%</strong> ({{ legerStatistics.tuntasCount }}/36 Siswa)
+                                    Rata-rata Kelas: <strong>{{ legerStatistics.classAvg }}</strong> • Ketuntasan: <strong>{{ legerStatistics.tuntasPct }}%</strong> ({{ legerStatistics.tuntasCount }}/{{ students.length }} Siswa)
                                 </p>
                             </div>
 
                             <div class="flex items-center gap-2 shrink-0">
-                                <button
-                                    type="button"
-                                    @click="$emit('showToast', 'Mengunduh Buku Leger Lengkap X DKV 1 format Excel (.xlsx)...')"
-                                    class="px-4 py-2.5 rounded-2xl bg-charcoal text-white text-xs font-bold hover:bg-black active:scale-95 transition-all cursor-pointer shadow-xs flex items-center gap-1.5"
-                                >
-                                    <LmsIcon name="download" className="w-4 h-4 text-white" />
-                                    <span>Unduh Leger (.xlsx)</span>
-                                </button>
+                                <span class="text-[11px] font-medium text-subtext">Data mengikuti nilai yang tersimpan.</span>
                             </div>
                         </div>
 

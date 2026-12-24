@@ -2,11 +2,12 @@
 import { ref } from 'vue';
 import { router } from '@inertiajs/vue3';
 import LmsIcon from '@/Components/Lms/LmsIcon.vue';
-import { masterMapel } from './adminData';
+import { useLmsStore } from '@/Stores/lmsStateStore';
+import AdminEmptyState from './AdminEmptyState.vue';
 
 const emit = defineEmits(['showToast']);
 
-const masterMapelList = ref(JSON.parse(JSON.stringify(masterMapel)));
+const { mapelList: masterMapelList } = useLmsStore();
 
 const isModalOpen = ref(false);
 const isEditing = ref(false);
@@ -56,9 +57,14 @@ const saveMapel = () => {
         kkm: mapelForm.value.kkm,
     };
 
+    const onError = (errors) => {
+        emit('showToast', Object.values(errors)[0] || 'Mata pelajaran gagal disimpan.');
+    };
+
     if (isEditing.value && mapelForm.value.id) {
         router.patch(route('admin.subjects.update', mapelForm.value.id), payload, {
             preserveScroll: true,
+            onError,
             onSuccess: () => {
                 isModalOpen.value = false;
             },
@@ -66,6 +72,7 @@ const saveMapel = () => {
     } else {
         router.post(route('admin.subjects.store'), payload, {
             preserveScroll: true,
+            onError,
             onSuccess: () => {
                 isModalOpen.value = false;
             },
@@ -79,8 +86,15 @@ const deleteMapel = (code) => {
         emit('showToast', 'Data mata pelajaran tidak ditemukan.');
         return;
     }
-    router.delete(route('admin.subjects.destroy', target.id), { preserveScroll: true });
+    if (!window.confirm('Hapus mata pelajaran [' + target.name + ']? Tindakan ini tidak dapat dibatalkan.')) {
+        return;
+    }
+    router.delete(route('admin.subjects.destroy', target.id), {
+        preserveScroll: true,
+        onError: (errors) => emit('showToast', Object.values(errors)[0] || 'Mata pelajaran gagal dihapus.'),
+    });
 };
+
 </script>
 
 <template>
@@ -101,8 +115,17 @@ const deleteMapel = (code) => {
             </button>
         </div>
 
+        <AdminEmptyState
+            v-if="masterMapelList.length === 0"
+            title="Belum ada Mata Pelajaran"
+            description="Tambahkan mata pelajaran kurikulum agar guru dapat diploting mengajar dan jadwal dapat disusun."
+            icon="book"
+            action-label="+ Tambah Mata Pelajaran"
+            @action="openAddModal"
+        />
+
         <!-- List Cards -->
-        <div class="space-y-2.5">
+        <div v-if="masterMapelList.length > 0" class="space-y-2.5">
             <div
                 v-for="m in masterMapelList"
                 :key="m.code"

@@ -414,6 +414,7 @@ const adminPageTitle = computed(() => {
                             />
                             <rombeladmin
                                 v-else-if="activeTab === 'rombel' || activeTab === 'master_rombel'"
+                                @selectTab="selectTab"
                                 @showToast="handleShowToast"
                             />
                             <matapelajaranadmin
@@ -422,14 +423,17 @@ const adminPageTitle = computed(() => {
                             />
                             <jadwalpelajaranadmin
                                 v-else-if="activeTab === 'jadwalpelajaran' || activeTab === 'penugasan_jadwal' || activeTab === 'penugasan'"
+                                @selectTab="selectTab"
                                 @showToast="handleShowToast"
                             />
                             <plottingguruadmin
                                 v-else-if="activeTab === 'plottingguru' || activeTab === 'penugasan_guru'"
+                                @selectTab="selectTab"
                                 @showToast="handleShowToast"
                             />
                             <walikelasadmin
                                 v-else-if="activeTab === 'walikelas' || activeTab === 'penugasan_wali'"
+                                @selectTab="selectTab"
                                 @showToast="handleShowToast"
                             />
                             <pengaturansistemadmin

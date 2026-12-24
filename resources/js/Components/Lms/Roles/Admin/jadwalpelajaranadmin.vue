@@ -3,29 +3,27 @@ import { computed, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import LmsIcon from '@/Components/Lms/LmsIcon.vue';
 import { useLmsStore } from '@/Stores/lmsStateStore';
-import {
-    initialJadwalMingguan,
-    masterGuruList,
-    masterMapel,
-    masterRombel,
-    masterRuanganList,
-    slotJamPelajaran,
-} from './adminData';
+import { slotJamPelajaran } from './adminData';
+import AdminEmptyState from './AdminEmptyState.vue';
 
-const emit = defineEmits(['showToast']);
+const emit = defineEmits(['showToast', 'selectTab']);
 
-const { selectedAcademicYearId, selectedAcademicYearLabel } = useLmsStore();
+const {
+    selectedAcademicYearId,
+    selectedAcademicYearLabel,
+    activeAcademicYear,
+    jadwalList: jadwalMingguan,
+    rombelList: masterRombelList,
+    mapelList: masterMapelList,
+    teachersList: allGuruList,
+    roomsList: masterRuanganList,
+} = useLmsStore();
 
 const jadwalViewMode = ref('rombel'); // 'rombel' | 'guru'
 const selectedHariJadwal = ref('Senin');
 const selectedRombelFilter = ref('semua'); // 'semua' | Rombel Name
-const selectedGuruFilter = ref(masterGuruList[0]?.name || '');
+const selectedGuruFilter = ref(allGuruList.value[0]?.name || '');
 
-const jadwalMingguan = ref(JSON.parse(JSON.stringify(initialJadwalMingguan)));
-const masterRombelList = ref(JSON.parse(JSON.stringify(masterRombel)));
-const masterMapelList = ref(JSON.parse(JSON.stringify(masterMapel)));
-
-const allGuruList = computed(() => masterGuruList);
 const filteredRombelList = computed(() => {
     return masterRombelList.value.filter((rombel) => rombel.academicYearId === selectedAcademicYearId.value);
 });
@@ -111,8 +109,11 @@ const jadwalForm = ref({
     hari: 'Senin',
     jamKe: 'Jam 1 - 3 (07:15 - 09:30)',
     rombel: '',
+    rombelId: null,
     mapel: '',
+    subjectId: null,
     guru: '',
+    teacherId: null,
     ruang: '',
     status: 'Terjadwal',
 });
@@ -122,11 +123,41 @@ const currentConflict = computed(() => {
     return detectConflict(jadwalForm.value, isEditingJadwal.value ? jadwalForm.value.id : null);
 });
 
+const prerequisite = computed(() => {
+    if (!activeAcademicYear.value) {
+        return { message: 'Buat dan aktifkan Tahun Ajaran terlebih dahulu.', label: 'Atur Tahun Ajaran', tab: 'tahunajaran' };
+    }
+    if (filteredRombelList.value.length === 0) {
+        return { message: `Belum ada rombel pada tahun ajaran ${selectedAcademicYearLabel.value}.`, label: 'Buka Rombel', tab: 'rombel' };
+    }
+    if (masterMapelList.value.length === 0) {
+        return { message: 'Belum ada mata pelajaran untuk dijadwalkan.', label: 'Buka Mata Pelajaran', tab: 'matapelajaran' };
+    }
+    if (allGuruList.value.length === 0) {
+        return { message: 'Belum ada akun guru untuk dijadwalkan.', label: 'Buka Pengguna', tab: 'pengguna' };
+    }
+    return null;
+});
+
+const canAddJadwal = computed(() => prerequisite.value === null);
+const handleEmptyStateAction = () => {
+    if (prerequisite.value) {
+        emit('selectTab', prerequisite.value.tab);
+    }
+};
+
 const openAddJadwalModal = (prefillHari = null, prefillRombel = null) => {
-    if (!filteredRombelList.value.length) {
-        emit('showToast', 'Belum ada rombel pada tahun ajaran terpilih.');
+    if (prerequisite.value) {
+        emit('showToast', prerequisite.value.message);
         return;
     }
+
+    const prefillRombelName =
+        prefillRombel ||
+        (selectedRombelFilter.value !== 'semua' ? selectedRombelFilter.value : filteredRombelList.value[0].name);
+    const selectedRombel = filteredRombelList.value.find((r) => r.name === prefillRombelName);
+    const selectedMapel = masterMapelList.value[0];
+    const selectedGuru = allGuruList.value[0];
 
     isEditingJadwal.value = false;
     jadwalForm.value = {
@@ -136,19 +167,47 @@ const openAddJadwalModal = (prefillHari = null, prefillRombel = null) => {
         ta: selectedAcademicYearLabel.value,
         hari: prefillHari || selectedHariJadwal.value,
         jamKe: slotJamPelajaran[0].label,
-        rombel: prefillRombel || (selectedRombelFilter.value !== 'semua' ? selectedRombelFilter.value : filteredRombelList.value[0].name),
-        mapel: masterMapel[0]?.name || '',
-        guru: allGuruList.value[0]?.name || '',
-        ruang: masterRuanganList[0] || '-',
+        rombel: selectedRombel?.name || prefillRombelName,
+        rombelId: selectedRombel?.id ?? null,
+        mapel: selectedMapel?.name || '',
+        subjectId: selectedMapel?.id ?? null,
+        guru: selectedGuru?.name || '',
+        teacherId: selectedGuru?.id ?? null,
+        ruang: masterRuanganList.value[0] || '-',
         status: 'Terjadwal',
     };
     isJadwalModalOpen.value = true;
 };
 
 const openEditJadwalModal = (item) => {
+    const clone = JSON.parse(JSON.stringify(item));
+    const matchedRombel = filteredRombelList.value.find((r) => r.name === clone.rombel);
+    const matchedMapel = masterMapelList.value.find((m) => m.name === clone.mapel);
+    const matchedGuru = allGuruList.value.find((g) => g.name === clone.guru);
+
     isEditingJadwal.value = true;
-    jadwalForm.value = JSON.parse(JSON.stringify(item));
+    jadwalForm.value = {
+        ...clone,
+        rombelId: matchedRombel?.id ?? null,
+        subjectId: matchedMapel?.id ?? null,
+        teacherId: matchedGuru?.id ?? null,
+    };
     isJadwalModalOpen.value = true;
+};
+
+const syncJadwalRombelId = () => {
+    jadwalForm.value.rombelId =
+        filteredRombelList.value.find((r) => r.name === jadwalForm.value.rombel)?.id ?? null;
+};
+
+const syncJadwalSubjectId = () => {
+    jadwalForm.value.subjectId =
+        masterMapelList.value.find((m) => m.name === jadwalForm.value.mapel)?.id ?? null;
+};
+
+const syncJadwalTeacherId = () => {
+    jadwalForm.value.teacherId =
+        allGuruList.value.find((g) => g.name === jadwalForm.value.guru)?.id ?? null;
 };
 
 const saveJadwal = () => {
@@ -160,7 +219,10 @@ const saveJadwal = () => {
 
     const payload = {
         academic_year_id: selectedAcademicYearId.value,
-        teaching_assignment_id: jadwalForm.value.teachingAssignmentId || null,
+        teaching_assignment_id: null,
+        rombel_id: jadwalForm.value.rombelId || null,
+        subject_id: jadwalForm.value.subjectId || null,
+        teacher_id: jadwalForm.value.teacherId || null,
         ta: jadwalForm.value.ta,
         hari: jadwalForm.value.hari,
         jamKe: jadwalForm.value.jamKe,
@@ -171,9 +233,14 @@ const saveJadwal = () => {
         status: jadwalForm.value.status,
     };
 
+    const onError = (errors) => {
+        emit('showToast', Object.values(errors)[0] || 'Jadwal pelajaran gagal disimpan.');
+    };
+
     if (isEditingJadwal.value) {
         router.patch(route('admin.schedules.update', jadwalForm.value.id), payload, {
             preserveScroll: true,
+            onError,
             onSuccess: () => {
                 isJadwalModalOpen.value = false;
             },
@@ -181,6 +248,7 @@ const saveJadwal = () => {
     } else {
         router.post(route('admin.schedules.store'), payload, {
             preserveScroll: true,
+            onError,
             onSuccess: () => {
                 isJadwalModalOpen.value = false;
             },
@@ -189,63 +257,81 @@ const saveJadwal = () => {
 };
 
 const deleteJadwal = (id) => {
-    router.delete(route('admin.schedules.destroy', id), { preserveScroll: true });
+    if (!window.confirm('Hapus jadwal ini? Tindakan ini tidak dapat dibatalkan.')) {
+        return;
+    }
+    router.delete(route('admin.schedules.destroy', id), {
+        preserveScroll: true,
+        onSuccess: () => {
+            isJadwalModalOpen.value = false;
+        },
+        onError: (errors) => emit('showToast', Object.values(errors)[0] || 'Jadwal gagal dihapus.'),
+    });
 };
+
 
 // Modal: Salin Template Jadwal (Clone)
 const isCloneModalOpen = ref(false);
 const cloneForm = ref({
-    fromRombel: 'X TBSM A',
-    toRombel: 'X TBSM B',
-    keepGuru: true,
+    fromRombelId: null,
+    toRombelId: null,
 });
+const isCloning = ref(false);
 
 const openCloneModal = () => {
-    if (!filteredRombelList.value.length) {
-        emit('showToast', 'Belum ada rombel pada tahun ajaran terpilih.');
+    if (prerequisite.value) {
+        emit('showToast', prerequisite.value.message);
+        return;
+    }
+    if (filteredRombelList.value.length < 2) {
+        emit('showToast', 'Butuh minimal dua rombel untuk menyalin jadwal.');
         return;
     }
 
+    const filteredSource = filteredRombelList.value.find((r) => r.name === selectedRombelFilter.value);
+    const source = filteredSource || filteredRombelList.value[0];
+    const target = filteredRombelList.value.find((r) => r.id !== source.id) || filteredRombelList.value[1];
+
     cloneForm.value = {
-        fromRombel: selectedRombelFilter.value !== 'semua' ? selectedRombelFilter.value : filteredRombelList.value[0].name,
-        toRombel: filteredRombelList.value[1]?.name || filteredRombelList.value[0].name,
-        keepGuru: true,
+        fromRombelId: source.id,
+        toRombelId: target.id,
     };
     isCloneModalOpen.value = true;
 };
 
 const executeCloneJadwal = () => {
-    if (cloneForm.value.fromRombel === cloneForm.value.toRombel) {
+    if (!cloneForm.value.fromRombelId || !cloneForm.value.toRombelId) {
+        emit('showToast', 'Pilih rombel sumber dan tujuan terlebih dahulu.');
+        return;
+    }
+    if (cloneForm.value.fromRombelId === cloneForm.value.toRombelId) {
         emit('showToast', 'Rombel tujuan tidak boleh sama dengan rombel sumber.');
         return;
     }
 
-    const sourceJadwals = jadwalMingguan.value.filter(
-        (j) => j.academicYearId === selectedAcademicYearId.value && j.rombel === cloneForm.value.fromRombel
-    );
-    if (sourceJadwals.length === 0) {
-        emit('showToast', `Tidak ada jadwal di rombel sumber [${cloneForm.value.fromRombel}] untuk disalin.`);
-        return;
-    }
+    const target = filteredRombelList.value.find((r) => r.id === cloneForm.value.toRombelId);
+    isCloning.value = true;
 
-    jadwalMingguan.value = jadwalMingguan.value.filter(
-        (j) => !(j.academicYearId === selectedAcademicYearId.value && j.rombel === cloneForm.value.toRombel)
-    );
-
-    sourceJadwals.forEach((sj, i) => {
-        jadwalMingguan.value.push({
-            ...sj,
-            id: Date.now() + i,
-            rombel: cloneForm.value.toRombel,
-            ruang: cloneForm.value.toRombel.includes('TBSM') ? 'Bengkel TBSM 2' : 'Studio / Lab Paralel',
-        });
-    });
-
-    isCloneModalOpen.value = false;
-    selectedRombelFilter.value = cloneForm.value.toRombel;
-    emit(
-        'showToast',
-        `Sukses menyalin ${sourceJadwals.length} sesi jadwal dari [${cloneForm.value.fromRombel}] ke [${cloneForm.value.toRombel}].`
+    router.post(
+        route('admin.schedules.clone'),
+        {
+            academic_year_id: selectedAcademicYearId.value,
+            from_rombel_id: cloneForm.value.fromRombelId,
+            to_rombel_id: cloneForm.value.toRombelId,
+        },
+        {
+            preserveScroll: true,
+            onSuccess: () => {
+                isCloneModalOpen.value = false;
+                if (target) {
+                    selectedRombelFilter.value = target.name;
+                }
+            },
+            onError: (errors) => emit('showToast', Object.values(errors)[0] || 'Jadwal gagal disalin.'),
+            onFinish: () => {
+                isCloning.value = false;
+            },
+        }
     );
 };
 </script>
@@ -290,7 +376,9 @@ const executeCloneJadwal = () => {
                     <button
                         type="button"
                         @click="openCloneModal"
-                        class="px-3.5 py-2 rounded-xl bg-canvas border border-[#ECEAE4] text-charcoal text-xs font-bold hover:bg-muted active:scale-95 transition-all cursor-pointer shadow-2xs flex items-center gap-1.5"
+                        :disabled="!canAddJadwal"
+                        :title="prerequisite?.message || 'Salin template jadwal dari satu rombel ke rombel lain'"
+                        class="px-3.5 py-2 rounded-xl bg-canvas border border-[#ECEAE4] text-charcoal text-xs font-bold hover:bg-muted active:scale-95 transition-all cursor-pointer shadow-2xs flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
                         title="Salin template jadwal dari satu rombel ke rombel lain"
                     >
                         <svg class="w-3.5 h-3.5 text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -302,20 +390,14 @@ const executeCloneJadwal = () => {
                     <button
                         type="button"
                         @click="openAddJadwalModal()"
-                        class="px-4 py-2 rounded-xl bg-charcoal text-white text-xs font-bold hover:bg-black active:scale-95 transition-all cursor-pointer shadow-xs flex items-center gap-1.5"
+                        :disabled="!canAddJadwal"
+                        :title="prerequisite?.message || ''"
+                        class="px-4 py-2 rounded-xl bg-charcoal text-white text-xs font-bold hover:bg-black active:scale-95 transition-all cursor-pointer shadow-xs flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                         <span>+ Plot Jadwal Baru</span>
                     </button>
 
-                    <button
-                        type="button"
-                        @click="$emit('showToast', 'Jadwal pelajaran resmi berhasil diekspor format Excel (.xlsx).')"
-                        class="px-3.5 py-2 rounded-xl bg-canvas border border-[#ECEAE4] text-charcoal text-xs font-bold hover:bg-white active:scale-95 transition-all cursor-pointer shadow-2xs flex items-center gap-1.5"
-                        title="Ekspor Jadwal ke Excel"
-                    >
-                        <LmsIcon name="download" className="w-3.5 h-3.5" />
-                        <span>Ekspor</span>
-                    </button>
+
                 </div>
             </div>
 
@@ -398,8 +480,18 @@ const executeCloneJadwal = () => {
             </div>
         </div>
 
+        <AdminEmptyState
+            v-if="prerequisite"
+            title="Jadwal belum dapat disusun"
+            description="Jadwal pelajaran membutuhkan tahun ajaran aktif, rombel, mata pelajaran, dan akun guru."
+            :action-label="prerequisite.label"
+            :note="prerequisite.message"
+            icon="clock"
+            @action="handleEmptyStateAction"
+        />
+
         <!-- Banner Info Jadwal -->
-        <div class="px-2 flex items-center justify-between text-xs text-subtext">
+        <div v-if="!prerequisite" class="px-2 flex items-center justify-between text-xs text-subtext">
             <span v-if="jadwalViewMode === 'rombel'">
                 Jadwal <strong>{{ selectedHariJadwal }}</strong> • Rombel: <strong>{{ selectedRombelFilter }}</strong> • {{ filteredJadwal.length }} Mata Pelajaran Terjadwal
             </span>
@@ -413,7 +505,7 @@ const executeCloneJadwal = () => {
         </div>
 
         <!-- LIST JADWAL: MODE ROMBEL -->
-        <div v-if="jadwalViewMode === 'rombel'" class="space-y-3">
+        <div v-if="!prerequisite && jadwalViewMode === 'rombel'" class="space-y-3">
             <div
                 v-if="filteredJadwal.length === 0"
                 class="bg-white rounded-[26px] p-8 text-center border border-dashed border-[#ECEAE4] space-y-3"
@@ -500,7 +592,7 @@ const executeCloneJadwal = () => {
         </div>
 
         <!-- LIST JADWAL: MODE GURU (TIMELINE HARIAN) -->
-        <div v-else class="space-y-3">
+        <div v-else-if="!prerequisite" class="space-y-3">
             <div
                 v-if="guruDayJadwal.length === 0"
                 class="bg-white rounded-[26px] p-8 text-center border border-dashed border-[#ECEAE4] space-y-2"
@@ -611,6 +703,7 @@ const executeCloneJadwal = () => {
                                 <label class="block font-extrabold text-charcoal mb-1">Target Rombel (Kelas)</label>
                                 <select
                                     v-model="jadwalForm.rombel"
+                                    @change="syncJadwalRombelId"
                                     class="w-full bg-canvas border border-[#ECEAE4] rounded-2xl px-3 py-2.5 text-xs text-charcoal focus:outline-none focus:border-charcoal/40 font-bold"
                                 >
                                     <option v-for="r in filteredRombelList" :key="r.code" :value="r.name">
@@ -650,6 +743,7 @@ const executeCloneJadwal = () => {
                             <label class="block font-extrabold text-charcoal mb-1">Mata Pelajaran</label>
                             <select
                                 v-model="jadwalForm.mapel"
+                                @change="syncJadwalSubjectId"
                                 class="w-full bg-canvas border border-[#ECEAE4] rounded-2xl px-3 py-2.5 text-xs text-charcoal focus:outline-none focus:border-charcoal/40 font-bold"
                             >
                                 <option v-for="m in masterMapelList" :key="m.code" :value="m.name">
@@ -663,6 +757,7 @@ const executeCloneJadwal = () => {
                             <label class="block font-extrabold text-charcoal mb-1">Guru Pengampu</label>
                             <select
                                 v-model="jadwalForm.guru"
+                                @change="syncJadwalTeacherId"
                                 class="w-full bg-canvas border border-[#ECEAE4] rounded-2xl px-3 py-2.5 text-xs text-charcoal focus:outline-none focus:border-charcoal/40 font-bold"
                             >
                                 <option v-for="g in allGuruList" :key="g.nip" :value="g.name">
@@ -689,7 +784,7 @@ const executeCloneJadwal = () => {
                         <button
                             v-if="isEditingJadwal"
                             type="button"
-                            @click="deleteJadwal(jadwalForm.id); isJadwalModalOpen = false"
+                            @click="deleteJadwal(jadwalForm.id)"
                             class="px-3.5 py-2.5 rounded-xl bg-canvas border border-[#ECEAE4] text-[#D32F2F] hover:bg-blossom-light text-xs font-bold active:scale-95 transition-all cursor-pointer shadow-2xs"
                         >
                             Hapus
@@ -762,10 +857,10 @@ const executeCloneJadwal = () => {
                         <div>
                             <label class="block font-extrabold text-charcoal mb-1">Rombel Sumber (Asal)</label>
                             <select
-                                v-model="cloneForm.fromRombel"
+                                v-model="cloneForm.fromRombelId"
                                 class="w-full bg-canvas border border-[#ECEAE4] rounded-2xl px-3 py-2 text-xs text-charcoal focus:outline-none focus:border-charcoal/40 font-bold"
                             >
-                                <option v-for="r in filteredRombelList" :key="r.code" :value="r.name">
+                                <option v-for="r in filteredRombelList" :key="r.id" :value="r.id">
                                     {{ r.name }} ({{ r.jurusan }})
                                 </option>
                             </select>
@@ -774,23 +869,18 @@ const executeCloneJadwal = () => {
                         <div>
                             <label class="block font-extrabold text-charcoal mb-1">Rombel Tujuan (Sasaran Duplikasi)</label>
                             <select
-                                v-model="cloneForm.toRombel"
+                                v-model="cloneForm.toRombelId"
                                 class="w-full bg-canvas border border-[#ECEAE4] rounded-2xl px-3 py-2 text-xs text-charcoal focus:outline-none focus:border-charcoal/40 font-bold"
                             >
-                                <option v-for="r in filteredRombelList" :key="r.code" :value="r.name">
+                                <option v-for="r in filteredRombelList" :key="r.id" :value="r.id">
                                     {{ r.name }} ({{ r.jurusan }})
                                 </option>
                             </select>
                         </div>
 
-                        <label class="flex items-center gap-2 cursor-pointer pt-1">
-                            <input
-                                v-model="cloneForm.keepGuru"
-                                type="checkbox"
-                                class="rounded border-[#ECEAE4] text-charcoal focus:ring-0"
-                            />
-                            <span class="text-xs text-charcoal font-medium">Gunakan guru pengampu yang sama dengan rombel asal</span>
-                        </label>
+                        <p class="text-[11px] text-subtext leading-relaxed pt-1">
+                            Jadwal rombel tujuan akan ditimpa. Pastikan plotting guru untuk setiap mapel di rombel tujuan sudah tersedia dan tidak bentrok dengan jadwal lain.
+                        </p>
                     </div>
 
                     <div class="flex gap-2 pt-2">
@@ -803,10 +893,11 @@ const executeCloneJadwal = () => {
                         </button>
                         <button
                             type="button"
+                            :disabled="isCloning"
                             @click="executeCloneJadwal"
-                            class="flex-1 py-2.5 rounded-xl bg-charcoal text-white text-xs font-bold hover:bg-black active:scale-95 transition-all cursor-pointer shadow-xs"
+                            class="flex-1 py-2.5 rounded-xl bg-charcoal text-white text-xs font-bold hover:bg-black active:scale-95 transition-all cursor-pointer shadow-xs disabled:opacity-50"
                         >
-                            Duplikasi Jadwal Sekarang
+                            {{ isCloning ? 'Menyalin...' : 'Duplikasi Jadwal Sekarang' }}
                         </button>
                     </div>
                 </div>

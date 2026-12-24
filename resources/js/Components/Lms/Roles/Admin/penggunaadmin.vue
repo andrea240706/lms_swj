@@ -2,14 +2,18 @@
 import { computed, ref } from 'vue';
 import { router } from '@inertiajs/vue3';
 import LmsIcon from '@/Components/Lms/LmsIcon.vue';
-import { initialUsersList, masterRombel } from './adminData';
+import { useLmsStore } from '@/Stores/lmsStateStore';
+import AdminEmptyState from './AdminEmptyState.vue';
 
 const emit = defineEmits(['showToast']);
 
-const userList = ref(JSON.parse(JSON.stringify(initialUsersList)));
-const masterRombelList = ref(JSON.parse(JSON.stringify(masterRombel)));
+const { usersList: userList, rombelList: masterRombelList, selectedAcademicYearId } = useLmsStore();
 const userRoleFilter = ref('semua'); // 'semua' | 'siswa' | 'guru' | 'wali' | 'kepsek'
 const userSearchQuery = ref('');
+
+const availableRombels = computed(() => {
+    return masterRombelList.value.filter((rombel) => rombel.academicYearId === selectedAcademicYearId.value);
+});
 
 const filteredUsers = computed(() => {
     const q = userSearchQuery.value.trim().toLowerCase();
@@ -38,6 +42,7 @@ const userForm = ref({
     name: '',
     identifier: '',
     rombel: '',
+    rombelId: null,
     email: '',
     status: 'Aktif',
     sandiStatus: 'Default',
@@ -53,12 +58,15 @@ const openAddUserModal = (defaultRole = 'siswa') => {
         identifier: '',
         rombel:
             defaultRole === 'siswa'
-                ? masterRombelList.value[0]?.name || 'X TBSM A'
+                ? availableRombels.value[0]?.name || ''
                 : defaultRole === 'wali'
-                ? 'Wali Kelas ' + (masterRombelList.value[0]?.name || 'X TBSM A')
+                ? availableRombels.value[0]?.name
+                    ? 'Wali Kelas ' + availableRombels.value[0].name
+                    : 'Wali Kelas'
                 : defaultRole === 'kepsek'
                 ? 'Kepala Sekolah SMK SWJ'
                 : 'Guru Pengampu',
+        rombelId: defaultRole === 'siswa' ? availableRombels.value[0]?.id ?? null : null,
         email: '',
         status: 'Aktif',
         sandiStatus: 'Sandi Default',
@@ -69,7 +77,7 @@ const openAddUserModal = (defaultRole = 'siswa') => {
 
 const openEditUserModal = (user) => {
     isEditingUser.value = true;
-    userForm.value = JSON.parse(JSON.stringify(user));
+    userForm.value = { ...JSON.parse(JSON.stringify(user)), rombelId: user.rombelId ?? null };
     isUserModalOpen.value = true;
 };
 
@@ -86,9 +94,18 @@ const saveUser = () => {
         is_active: userForm.value.status === 'Aktif',
     };
 
+    if (userForm.value.role === 'siswa') {
+        payload.rombel_id = userForm.value.rombelId || null;
+    }
+
+    const onError = (errors) => {
+        emit('showToast', Object.values(errors)[0] || 'Data pengguna gagal disimpan.');
+    };
+
     if (isEditingUser.value) {
         router.patch(route('admin.users.update', userForm.value.id), payload, {
             preserveScroll: true,
+            onError,
             onSuccess: () => {
                 isUserModalOpen.value = false;
             },
@@ -96,6 +113,7 @@ const saveUser = () => {
     } else {
         router.post(route('admin.users.store'), payload, {
             preserveScroll: true,
+            onError,
             onSuccess: () => {
                 isUserModalOpen.value = false;
             },
@@ -104,8 +122,16 @@ const saveUser = () => {
 };
 
 const deleteUser = (userId) => {
-    router.delete(route('admin.users.destroy', userId), { preserveScroll: true });
+    const target = userList.value.find((user) => user.id === userId);
+    if (!window.confirm('Hapus akun [' + (target?.name ?? userId) + ']? Tindakan ini tidak dapat dibatalkan.')) {
+        return;
+    }
+    router.delete(route('admin.users.destroy', userId), {
+        preserveScroll: true,
+        onError: (errors) => emit('showToast', Object.values(errors)[0] || 'Pengguna gagal dihapus.'),
+    });
 };
+
 
 const handleToggleLockUser = (user) => {
     const nextStatus = user.status === 'Aktif' ? 'Nonaktif' : 'Aktif';
@@ -118,7 +144,10 @@ const handleToggleLockUser = (user) => {
             role: user.role,
             is_active: nextStatus === 'Aktif',
         },
-        { preserveScroll: true }
+        {
+            preserveScroll: true,
+            onError: (errors) => emit('showToast', Object.values(errors)[0] || 'Status pengguna gagal diperbarui.'),
+        }
     );
 };
 </script>
@@ -189,8 +218,19 @@ const handleToggleLockUser = (user) => {
             </div>
         </div>
 
+        <AdminEmptyState
+            v-if="filteredUsers.length === 0"
+            :title="userList.length === 0 ? 'Belum ada Akun Pengguna' : 'Tidak ada pengguna yang cocok'"
+            :description="userList.length === 0
+                ? 'Tambahkan akun guru, siswa, wali kelas, atau kepala sekolah untuk mulai menggunakan LMS.'
+                : 'Coba ubah filter peran atau kata kunci pencarian.'"
+            icon="user"
+            :action-label="userList.length === 0 ? '+ Pengguna' : ''"
+            @action="openAddUserModal(userRoleFilter === 'semua' ? 'siswa' : userRoleFilter)"
+        />
+
         <!-- User List Cards -->
-        <div class="space-y-2.5">
+        <div v-if="filteredUsers.length > 0" class="space-y-2.5">
             <div
                 v-for="(u, index) in filteredUsers"
                 :key="u.id"
@@ -369,12 +409,26 @@ const handleToggleLockUser = (user) => {
                             <label class="block font-extrabold text-charcoal mb-1">
                                 {{ userForm.role === 'siswa' ? 'Rombel Kelas' : userForm.role === 'wali' ? 'Wali Rombel' : 'Penugasan / Jabatan' }}
                             </label>
+                            <select
+                                v-if="userForm.role === 'siswa'"
+                                v-model="userForm.rombelId"
+                                class="w-full bg-canvas border border-[#ECEAE4] rounded-2xl px-3 py-2.5 text-xs text-charcoal focus:outline-none focus:border-charcoal/40 font-bold"
+                            >
+                                <option :value="null">Belum ditempatkan di rombel</option>
+                                <option v-for="r in availableRombels" :key="r.id" :value="r.id">
+                                    {{ r.name }} ({{ r.jurusan }})
+                                </option>
+                            </select>
                             <input
+                                v-else
                                 v-model="userForm.rombel"
                                 type="text"
-                                :placeholder="userForm.role === 'siswa' ? 'X TBSM A' : userForm.role === 'wali' ? 'Wali Kelas X TBSM A' : userForm.role === 'kepsek' ? 'Kepala Sekolah SMK SWJ' : 'Guru Produktif TBSM'"
+                                :placeholder="userForm.role === 'wali' ? 'Wali Kelas X TBSM A' : userForm.role === 'kepsek' ? 'Kepala Sekolah SMK SWJ' : 'Guru Produktif TBSM'"
                                 class="w-full bg-canvas border border-[#ECEAE4] rounded-2xl px-4 py-2.5 text-xs text-charcoal focus:outline-none focus:border-charcoal/40 font-bold"
                             />
+                            <p v-if="userForm.role === 'siswa' && availableRombels.length === 0" class="mt-1 text-[11px] font-bold text-amberpastel-dark">
+                                Belum ada rombel pada tahun ajaran terpilih. Tambahkan rombel terlebih dahulu.
+                            </p>
                         </div>
                     </div>
 
