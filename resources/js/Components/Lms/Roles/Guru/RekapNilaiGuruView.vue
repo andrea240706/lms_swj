@@ -1,10 +1,9 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
+import { usePage } from '@inertiajs/vue3';
 import LmsIcon from '@/Components/Lms/LmsIcon.vue';
 import LmsSkeletonLoader from '@/Components/Lms/LmsSkeletonLoader.vue';
 import LmsTopBar from '@/Components/Lms/LmsTopBar.vue';
-import { guruMapelList } from './mapelGuruData';
-import { useLmsStore } from '@/Stores/lmsStateStore';
 import { downloadExcel } from '@/Components/Lms/Roles/Kepsek/exportUtils';
 import { notify } from '@/Utils/notify';
 
@@ -15,6 +14,12 @@ const props = defineProps({
 
 defineEmits(['openMenu', 'openProfile', 'toggleSidebar', 'openSettings']);
 
+const page = usePage();
+const guruCourses = computed(() => {
+    const value = page.props.guruCourses;
+    return Array.isArray(value) ? value : [];
+});
+
 // ===== SKELETON LOADER =====
 const isLoading = ref(true);
 const triggerLoading = (ms = 400) => {
@@ -24,47 +29,51 @@ const triggerLoading = (ms = 400) => {
     }, ms);
 };
 onMounted(() => {
-    triggerLoading(500);
+    triggerLoading(350);
 });
 
 // ========= STATE =========
 const selectedMapelId = ref(null);
 watch(selectedMapelId, () => {
-    triggerLoading(350);
+    triggerLoading(250);
 });
 const searchQuery = ref('');
 const activeFilter = ref('semua'); // 'semua' | 'tuntas' | 'belum' | 'terlambat'
 
-const selectedMapel = computed(() => guruMapelList.find(m => m.id === selectedMapelId.value) || null);
+const selectedMapel = computed(() => guruCourses.value.find(m => m.id === selectedMapelId.value) || null);
 
-// ========= AGGREGATED STUDENT SCORES =========
-// Collect all students across all meetings for a given mapel and compute avg
+// ========= AGGREGATED STUDENT SCORES FROM REAL DB =========
 const buildStudentRekap = (mapel) => {
     if (!mapel) return [];
 
-    // Collect unique students from all meetings
     const studentMap = {};
+    (mapel.students ?? []).forEach((s) => {
+        studentMap[s.id] = {
+            id: s.id,
+            name: s.name,
+            nisn: s.nisn,
+            scores: [],
+            submitted: 0,
+            notSubmitted: 0,
+        };
+    });
 
-    mapel.meetings.forEach((meeting) => {
-        meeting.students.forEach((s) => {
-            if (!studentMap[s.id]) {
-                studentMap[s.id] = {
-                    id: s.id,
-                    name: s.name,
-                    nisn: s.nisn,
-                    avatar: s.avatar,
-                    scores: [],
-                    submitted: 0,
-                    notSubmitted: 0,
-                };
-            }
-            if (s.score !== null) {
-                studentMap[s.id].scores.push(s.score);
-                studentMap[s.id].submitted++;
-            } else if (s.submittedFile) {
-                studentMap[s.id].submitted++;
+    (mapel.meetings ?? []).forEach((meeting) => {
+        const assignment = meeting.assignment;
+        if (!assignment) return;
+
+        const submissions = Array.isArray(assignment.submissions) ? assignment.submissions : [];
+        const byStudentId = new Map(submissions.map((sub) => [sub.student_id, sub]));
+
+        Object.values(studentMap).forEach((st) => {
+            const sub = byStudentId.get(st.id);
+            if (sub) {
+                st.submitted++;
+                if (sub.score !== null && sub.score !== undefined) {
+                    st.scores.push(Number(sub.score));
+                }
             } else {
-                studentMap[s.id].notSubmitted++;
+                st.notSubmitted++;
             }
         });
     });
@@ -74,7 +83,7 @@ const buildStudentRekap = (mapel) => {
         const grade = avg === null ? '-' : avg >= 90 ? 'A' : avg >= 80 ? 'B' : avg >= 70 ? 'C' : avg >= 60 ? 'D' : 'E';
         const kkm = mapel.kkm || 75;
         const tuntas = avg !== null && avg >= kkm;
-        return { ...s, avg, grade, kkm, tuntas, totalTugas: s.scores.length + (s.submitted - s.scores.length) + s.notSubmitted };
+        return { ...s, avg, grade, kkm, tuntas, totalTugas: s.submitted + s.notSubmitted };
     }).sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1));
 };
 
@@ -94,9 +103,8 @@ const filteredStudents = computed(() => {
     return list;
 });
 
-// Summary stats per mapel card
 const mapelStats = computed(() =>
-    guruMapelList.map((m) => {
+    guruCourses.value.map((m) => {
         const students = buildStudentRekap(m);
         const dinilai = students.filter(s => s.avg !== null).length;
         const tuntas = students.filter(s => s.tuntas).length;
@@ -121,23 +129,6 @@ const avgRingColor = (avg, kkm) => {
     if (avg >= kkm + 10) return 'bg-sage-light text-sage-dark';
     if (avg >= kkm) return 'bg-sky-light text-sky-dark';
     return 'bg-blossom-light text-blossom-dark';
-};
-
-// State terpusat dari useLmsStore (sinkron real-time dengan Leger Nilai Wali Kelas)
-const { waliKelasStudents } = useLmsStore();
-
-const syncGradesToHomeroom = () => {
-    if (!selectedMapel.value) return;
-    const mapelKey = selectedMapel.value.id === 'pwpb' ? 'dkv' : 'foto';
-    allStudents.value.forEach((st) => {
-        const target = waliKelasStudents.value.find((ws) =>
-            ws.name.toLowerCase().includes(st.name.toLowerCase()) || ws.id === st.id
-        );
-        if (target && st.avg !== null) {
-            target.grades[mapelKey] = st.avg;
-        }
-    });
-    showToast(`Nilai ${selectedMapel.value.shortName} berhasil disinkronkan langsung ke Leger Wali Kelas!`);
 };
 
 const handleExportExcel = () => {
@@ -300,16 +291,6 @@ const showToast = (msg, type = 'success', title = 'Berhasil') => {
                     <div class="flex items-center gap-2 shrink-0">
                         <button
                             type="button"
-                            @click="syncGradesToHomeroom"
-                            class="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-[#E8F5E9] text-[#2E7D32] border border-[#C8E6C9] text-xs font-bold hover:bg-[#C8E6C9] active:scale-95 transition-all cursor-pointer shadow-2xs"
-                            title="Kirim dan sinkronkan nilai mapel ini langsung ke Leger Rombel Wali Kelas"
-                        >
-                            <LmsIcon name="task" className="w-3.5 h-3.5 text-[#2E7D32]" />
-                            <span class="hidden sm:inline">Kirim ke Leger Wali Kelas</span>
-                            <span class="sm:hidden">Kirim Leger</span>
-                        </button>
-                        <button
-                            type="button"
                             @click="handleExportExcel"
                             class="hidden sm:flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-charcoal text-white text-xs font-bold hover:opacity-90 active:scale-95 transition-all cursor-pointer shadow-xs"
                             title="Unduh rekapitulasi nilai resmi format Excel"
@@ -404,9 +385,11 @@ const showToast = (msg, type = 'success', title = 'Berhasil') => {
                         >
                             <!-- Mobile Layout -->
                             <div class="flex items-center gap-3 lg:hidden">
-                                <!-- Rank & Avatar -->
+                                <!-- Rank & Initial -->
                                 <div class="relative shrink-0">
-                                    <img :src="student.avatar" :alt="student.name" class="w-10 h-10 rounded-full object-cover border border-[#E6E4DF]" />
+                                    <div class="w-10 h-10 rounded-full bg-canvas border border-[#E6E4DF] flex items-center justify-center font-extrabold text-xs text-charcoal">
+                                        {{ student.name.charAt(0).toUpperCase() }}
+                                    </div>
                                     <span class="absolute -top-1 -left-1 w-4 h-4 rounded-full bg-charcoal text-white text-[8px] font-extrabold flex items-center justify-center">
                                         {{ idx + 1 }}
                                     </span>
@@ -437,7 +420,9 @@ const showToast = (msg, type = 'success', title = 'Berhasil') => {
                                 <!-- Name & NISN (4 cols) -->
                                 <div class="col-span-4 flex items-center gap-3">
                                     <div class="relative shrink-0">
-                                        <img :src="student.avatar" :alt="student.name" class="w-9 h-9 rounded-full object-cover border border-[#E6E4DF]" />
+                                        <div class="w-9 h-9 rounded-full bg-canvas border border-[#E6E4DF] flex items-center justify-center font-extrabold text-xs text-charcoal">
+                                            {{ student.name.charAt(0).toUpperCase() }}
+                                        </div>
                                         <span class="absolute -top-1 -left-1 w-4 h-4 rounded-full bg-charcoal text-white text-[8px] font-extrabold flex items-center justify-center">
                                             {{ idx + 1 }}
                                         </span>
@@ -528,35 +513,44 @@ const showToast = (msg, type = 'success', title = 'Berhasil') => {
                                             >
                                                 {{ meeting.status }}
                                             </span>
-                                            <span v-if="meeting.tugas?.ungradedCount > 0" class="text-[10px] font-extrabold text-[#E65100]">
-                                                • {{ meeting.tugas.ungradedCount }} Belum Dinilai
+                                            <span v-if="meeting.assignment && (meeting.assignment.submissions ?? []).filter(s => s.score === null).length > 0" class="text-[10px] font-extrabold text-[#E65100]">
+                                                • {{ (meeting.assignment.submissions ?? []).filter(s => s.score === null).length }} Belum Dinilai
                                             </span>
                                         </div>
                                         <h4 class="text-xs font-extrabold text-charcoal">Pertemuan {{ meeting.number }}: {{ meeting.title }}</h4>
-                                        <p class="text-[11px] text-subtext mt-0.5">{{ meeting.date }}</p>
+                                        <p class="text-[11px] text-subtext mt-0.5">{{ meeting.date_label }}</p>
                                     </div>
                                     <div class="text-right">
-                                        <div class="text-sm font-extrabold text-charcoal">{{ meeting.tugas ? `${meeting.tugas.totalSubmitted || 0}/${meeting.tugas.totalStudents || 34}` : '-' }}</div>
-                                        <div class="text-[10px] text-subtext">{{ meeting.tugas ? 'Mengumpulkan' : 'Belum Ada Tugas' }}</div>
+                                        <div class="text-sm font-extrabold text-charcoal">{{ meeting.assignment ? `${(meeting.assignment.submissions ?? []).length}/${selectedMapel?.totalStudents || 0}` : '-' }}</div>
+                                        <div class="text-[10px] text-subtext">{{ meeting.assignment ? 'Mengumpulkan' : 'Belum Ada Tugas' }}</div>
                                     </div>
                                 </div>
 
                                 <!-- Mini student score bar -->
-                                <div class="flex items-center gap-1 flex-wrap">
+                                <div v-if="meeting.assignment" class="flex items-center gap-1 flex-wrap">
                                     <div
-                                        v-for="student in meeting.students"
+                                        v-for="student in selectedMapel?.students ?? []"
                                         :key="student.id"
                                         class="flex flex-col items-center gap-0.5 cursor-default group relative"
-                                        :title="`${student.name}: ${student.score ?? 'Belum Dinilai'}`"
+                                        :title="`${student.name}: ${(meeting.assignment.submissions ?? []).find(s => s.student_id === student.id)?.score ?? 'Belum Dinilai'}`"
                                     >
                                         <div
                                             class="w-7 h-7 rounded-full flex items-center justify-center text-[9px] font-extrabold"
-                                            :class="student.score !== null ? avgRingColor(student.score, selectedMapel?.kkm) : student.submittedFile ? 'bg-sky-light text-sky-dark' : 'bg-muted text-subtext'"
+                                            :class="(() => {
+                                                const sub = (meeting.assignment.submissions ?? []).find(s => s.student_id === student.id);
+                                                if (!sub) return 'bg-muted text-subtext';
+                                                if (sub.score !== null && sub.score !== undefined) return avgRingColor(sub.score, selectedMapel?.kkm);
+                                                return 'bg-sky-light text-sky-dark';
+                                            })()"
                                         >
-                                            {{ student.score ?? (student.submittedFile ? '?' : '–') }}
+                                            {{ (() => {
+                                                const sub = (meeting.assignment.submissions ?? []).find(s => s.student_id === student.id);
+                                                if (!sub) return '–';
+                                                return sub.score ?? '?';
+                                            })() }}
                                         </div>
                                     </div>
-                                    <div v-if="meeting.students.length === 0" class="text-[11px] text-subtext italic">Belum ada data siswa</div>
+                                    <div v-if="!(selectedMapel?.students?.length)" class="text-[11px] text-subtext italic">Belum ada data siswa</div>
                                 </div>
                             </div>
                         </div>

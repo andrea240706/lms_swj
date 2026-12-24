@@ -1,11 +1,11 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
+import { usePage } from '@inertiajs/vue3';
 import LmsCapsuleCalendar from '@/Components/Lms/LmsCapsuleCalendar.vue';
 import LmsIcon from '@/Components/Lms/LmsIcon.vue';
 import LmsSkeletonLoader from '@/Components/Lms/LmsSkeletonLoader.vue';
 import LmsTopBar from '@/Components/Lms/LmsTopBar.vue';
 import MapelSiswaView from './MapelSiswaView.vue';
-import { initialMapelList } from './mapelData.js';
 
 const props = defineProps({
     role: {
@@ -57,6 +57,12 @@ const emit = defineEmits([
     'toggleSidebar',
 ]);
 
+const page = usePage();
+const siswaCourses = computed(() => {
+    const value = page.props.siswaCourses;
+    return Array.isArray(value) ? value : [];
+});
+
 // ===== SKELETON LOADER =====
 const isLoading = ref(true);
 const triggerLoading = (ms = 450) => {
@@ -66,41 +72,35 @@ const triggerLoading = (ms = 450) => {
     }, ms);
 };
 onMounted(() => {
-    triggerLoading(600);
+    triggerLoading(350);
 });
 watch(() => props.activeTab, () => {
-    triggerLoading(450);
+    triggerLoading(250);
 });
 
-const subjectGrades = [
-    { mapel: 'Pemrograman Web & Perangkat Bergerak', avg: 91, kkm: 78 },
-    { mapel: 'Basis Data Rombel XII', avg: 88, kkm: 78 },
-    { mapel: 'Infrastruktur Jaringan', avg: 84, kkm: 75 },
-    { mapel: 'Bahasa Inggris Vokasi', avg: 89, kkm: 75 },
-];
+const subjectGrades = computed(() => {
+    return siswaCourses.value.map((course) => {
+        const scores = [];
+        (course.meetings ?? []).forEach((meeting) => {
+            const score = meeting.assignment?.user_submission?.score;
+            if (score !== null && score !== undefined) {
+                scores.push(Number(score));
+            }
+        });
+        const avg = scores.length > 0 ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
+        return {
+            mapel: course.name,
+            avg,
+            kkm: course.kkm || 75,
+        };
+    });
+});
 
 const getDayLabel = (n) => {
     const found = props.days.find((d) => d.n === n);
     if (found) return found.full;
     const map = { 18: 'Senin', 19: 'Selasa', 20: 'Rabu', 21: 'Kamis', 22: 'Jumat', 23: 'Sabtu' };
     return map[n] || 'Senin';
-};
-
-const weeklySchedule = {
-    Senin: [
-        { id: 1, name: 'Pemrograman Web', teacher: 'Budi Santoso', code: 'RPL-501', room: 'Lab RPL 2', time: '08:00-10:30', progress: 60, completedMeetings: 3, totalMeetings: 5, heroBg: 'hero-sage' },
-    ],
-    Selasa: [
-        { id: 2, name: 'Basis Data', teacher: 'Budi Santoso', code: 'RPL-302', room: 'Lab RPL 1', time: '10:30-12:00', progress: 40, completedMeetings: 2, totalMeetings: 5, heroBg: 'hero-blossom' },
-    ],
-    Rabu: [
-        { id: 3, name: 'Bahasa Inggris Vokasi', teacher: 'Siti Rahma', code: 'UMM-101', room: 'Ruang 12', time: '07:00-08:30', progress: 80, completedMeetings: 4, totalMeetings: 5, heroBg: 'hero-sky' },
-    ],
-    Kamis: [],
-    Jumat: [
-        { id: 4, name: 'Infrastruktur Jaringan', teacher: 'Eko Prabowo', code: 'TKJ-203', room: 'Lab TKJ', time: '07:00-09:30', progress: 20, completedMeetings: 1, totalMeetings: 5, heroBg: 'hero-amber' },
-    ],
-    Sabtu: [],
 };
 
 const currentDayLabel = computed(() => getDayLabel(props.selectedDay));
@@ -127,8 +127,29 @@ const isGeneralNationalEvent = computed(() => {
 });
 
 const currentSchedule = computed(() => {
-    const dayName = currentDayLabel.value;
-    return weeklySchedule[dayName] || [];
+    const dayName = currentDayLabel.value.toLowerCase();
+    const list = [];
+
+    siswaCourses.value.forEach((course) => {
+        (course.schedules ?? []).forEach((schedule) => {
+            if (String(schedule.day ?? '').toLowerCase() === dayName) {
+                list.push({
+                    id: `${course.id}-${schedule.id}`,
+                    name: course.name,
+                    teacher: course.teacher,
+                    code: course.code,
+                    room: schedule.room || course.room,
+                    time: schedule.time_slot,
+                    progress: course.totalMeetings ? Math.round((course.completedMeetings / course.totalMeetings) * 100) : 0,
+                    completedMeetings: course.completedMeetings,
+                    totalMeetings: course.totalMeetings,
+                    heroBg: course.heroBg,
+                });
+            }
+        });
+    });
+
+    return list;
 });
 
 const activeDaySubject = computed(() => {
@@ -402,7 +423,7 @@ const assignmentStatusColor = (status) => {
                                         <div
                                             v-for="a in assignments.slice(0,3)"
                                             :key="a.id"
-                                            @click="$emit('openUploadModal', a.id)"
+                                            @click="$emit('selectTab', 'mapel')"
                                             class="bg-canvas rounded-[20px] p-4 border border-[#ECEAE4] cursor-pointer hover:border-charcoal/20 active:scale-[0.99] transition-all group flex items-center gap-3.5"
                                         >
                                             <div class="flex-1 min-w-0">
@@ -442,7 +463,7 @@ const assignmentStatusColor = (status) => {
                                             <span>→</span>
                                         </button>
                                     </div>
-                                    <div class="space-y-3.5">
+                                    <div v-if="subjectGrades.length" class="space-y-3.5">
                                         <div
                                             v-for="s in subjectGrades"
                                             :key="s.mapel"
@@ -456,18 +477,21 @@ const assignmentStatusColor = (status) => {
                                                 <div class="w-full h-2 bg-muted rounded-full overflow-hidden">
                                                     <div
                                                         class="h-full rounded-full transition-all"
-                                                        :class="s.avg >= s.kkm ? 'bg-charcoal' : 'bg-blossom-dark'"
-                                                        :style="`width:${s.avg}%`"
+                                                        :class="s.avg === null ? 'bg-muted' : s.avg >= s.kkm ? 'bg-charcoal' : 'bg-blossom-dark'"
+                                                        :style="`width:${s.avg ?? 0}%`"
                                                     ></div>
                                                 </div>
                                             </div>
                                             <span
                                                 class="text-sm font-black shrink-0 w-9 text-right"
-                                                :class="s.avg >= s.kkm ? 'text-charcoal' : 'text-blossom-dark'"
+                                                :class="s.avg === null ? 'text-subtext' : s.avg >= s.kkm ? 'text-charcoal' : 'text-blossom-dark'"
                                             >
-                                                {{ s.avg }}
+                                                {{ s.avg ?? '–' }}
                                             </span>
                                         </div>
+                                    </div>
+                                    <div v-else class="text-center py-6 text-subtext text-xs">
+                                        Belum ada data nilai mata pelajaran.
                                     </div>
                                 </div>
                             </div>

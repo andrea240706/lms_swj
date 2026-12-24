@@ -1,12 +1,12 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
+import { usePage } from '@inertiajs/vue3';
 import LmsCapsuleCalendar from '@/Components/Lms/LmsCapsuleCalendar.vue';
 import LmsIcon from '@/Components/Lms/LmsIcon.vue';
 import LmsSkeletonLoader from '@/Components/Lms/LmsSkeletonLoader.vue';
 import LmsTopBar from '@/Components/Lms/LmsTopBar.vue';
 import MapelGuruView from '@/Components/Lms/Roles/Guru/MapelGuruView.vue';
 import RekapNilaiGuruView from '@/Components/Lms/Roles/Guru/RekapNilaiGuruView.vue';
-import { guruMapelList } from './mapelGuruData';
 
 const props = defineProps({
     role: { type: Object, required: true },
@@ -24,6 +24,12 @@ const emit = defineEmits([
     'openGradeModal', 'openMenu', 'openProfile', 'openSettings', 'toggleSidebar',
 ]);
 
+const page = usePage();
+const guruCourses = computed(() => {
+    const value = page.props.guruCourses;
+    return Array.isArray(value) ? value : [];
+});
+
 // ===== SKELETON LOADER =====
 const isLoading = ref(true);
 const triggerLoading = (ms = 450) => {
@@ -33,84 +39,11 @@ const triggerLoading = (ms = 450) => {
     }, ms);
 };
 onMounted(() => {
-    triggerLoading(600);
+    triggerLoading(350);
 });
 watch(() => props.activeTab, () => {
-    triggerLoading(450);
+    triggerLoading(250);
 });
-
-// ===== JADWAL MENGAJAR PER HARI =====
-const jadwalByDayName = {
-    Senin: [
-        {
-            id: 1,
-            mapelId: 'pwpb',
-            nama: 'Pemrograman Web & Perangkat Bergerak',
-            shortName: 'Web Dev & Mobile',
-            rombel: 'XII RPL 1',
-            jam: '08:00 – 10:30 WIB',
-            ruang: 'Lab RPL 2',
-            sesi: 3,
-            totalSesi: 5,
-            siswa: 34,
-            status: 'sedang',
-            heroBg: 'hero-sage',
-            badgeColor: 'bg-sage-light text-sage-dark',
-        },
-        {
-            id: 2,
-            mapelId: 'pwpb',
-            nama: 'Pemrograman Web & Perangkat Bergerak',
-            shortName: 'Web Dev & Mobile',
-            rombel: 'XII RPL 2',
-            jam: '10:30 – 13:00 WIB',
-            ruang: 'Lab RPL 1',
-            sesi: 3,
-            totalSesi: 5,
-            siswa: 33,
-            status: 'mendatang',
-            heroBg: 'hero-blossom',
-            badgeColor: 'bg-blossom-light text-blossom-dark',
-        },
-    ],
-    Selasa: [
-        {
-            id: 3,
-            mapelId: 'bd',
-            nama: 'Basis Data',
-            shortName: 'Basis Data',
-            rombel: 'XI RPL 1',
-            jam: '10:30 – 12:00 WIB',
-            ruang: 'Lab RPL 1',
-            sesi: 3,
-            totalSesi: 5,
-            siswa: 36,
-            status: 'mendatang',
-            heroBg: 'hero-sky',
-            badgeColor: 'bg-sky-light text-sky-dark',
-        },
-    ],
-    Rabu: [],
-    Kamis: [
-        {
-            id: 4,
-            mapelId: 'pwpb',
-            nama: 'Pemrograman Web & Perangkat Bergerak',
-            shortName: 'Web Dev & Mobile',
-            rombel: 'XII RPL 1',
-            jam: '07:00 – 09:30 WIB',
-            ruang: 'Lab RPL 2',
-            sesi: 3,
-            totalSesi: 5,
-            siswa: 34,
-            status: 'mendatang',
-            heroBg: 'hero-sage',
-            badgeColor: 'bg-sage-light text-sage-dark',
-        },
-    ],
-    Jumat: [],
-    Sabtu: [],
-};
 
 const getDayLabel = (n) => {
     const found = props.days.find((d) => d.n === n);
@@ -141,14 +74,62 @@ const isGeneralNationalEvent = computed(() => {
 });
 
 const jadwalHariIni = computed(() => {
-    const dayName = getDayLabel(props.selectedDay);
-    return jadwalByDayName[dayName] || [];
+    const dayName = getDayLabel(props.selectedDay).toLowerCase();
+    const list = [];
+
+    guruCourses.value.forEach((course) => {
+        (course.schedules ?? []).forEach((schedule) => {
+            if (String(schedule.day ?? '').toLowerCase() === dayName) {
+                list.push({
+                    id: `${course.id}-${schedule.id}`,
+                    mapelId: course.id,
+                    nama: course.name,
+                    shortName: course.shortName,
+                    rombel: course.rombel_name,
+                    jam: schedule.time_slot,
+                    ruang: schedule.room || course.room,
+                    sesi: course.completedMeetings,
+                    totalSesi: course.totalMeetings,
+                    siswa: course.totalStudents,
+                    status: schedule.status === 'Selesai' ? 'selesai' : schedule.status === 'Sedang Berlangsung' ? 'sedang' : 'mendatang',
+                    heroBg: course.heroBg,
+                    badgeColor: course.badgeColor,
+                });
+            }
+        });
+    });
+
+    return list;
 });
 
 const sesiAktif = computed(() => jadwalHariIni.value.find(j => j.status === 'sedang') || jadwalHariIni.value[0] || null);
 
-// Pending grading queue
-const pendingNilai = [];
+// Antrean penilaian nyata dari DB (tugas yang sudah dikumpulkan namun belum diberi nilai)
+const pendingNilai = computed(() => {
+    const queue = [];
+
+    guruCourses.value.forEach((course) => {
+        (course.meetings ?? []).forEach((meeting) => {
+            const assignment = meeting.assignment;
+            if (!assignment) return;
+
+            const submissions = Array.isArray(assignment.submissions) ? assignment.submissions : [];
+            const belumDinilai = submissions.filter((s) => s.score === null || s.score === undefined).length;
+            if (belumDinilai > 0) {
+                queue.push({
+                    id: assignment.id,
+                    mapel: course.name,
+                    rombel: course.rombel_name,
+                    nama: assignment.title,
+                    totalKumpul: submissions.length,
+                    belumDinilai,
+                });
+            }
+        });
+    });
+
+    return queue;
+});
 
 const statusSesiColor = (status) => {
     if (status === 'sedang') return 'bg-[#E8F5E9] text-[#2E7D32]';
@@ -455,9 +436,9 @@ const statusSesiLabel = (status) => {
                                         Kelola Semua →
                                     </button>
                                 </div>
-                                <div class="space-y-2.5">
+                                <div v-if="guruCourses.length" class="space-y-2.5">
                                     <div
-                                        v-for="m in guruMapelList"
+                                        v-for="m in guruCourses"
                                         :key="m.id"
                                         @click="$emit('selectTab', 'mapel')"
                                         class="bg-canvas rounded-[20px] p-3.5 border border-[#ECEAE4] cursor-pointer hover:border-charcoal/25 active:scale-[0.99] transition-all group flex items-center gap-3"
@@ -472,7 +453,7 @@ const statusSesiLabel = (status) => {
                                                 <div class="flex-1 h-1 bg-muted rounded-full overflow-hidden">
                                                     <div
                                                         class="h-full bg-charcoal rounded-full"
-                                                        :style="`width:${(m.completedMeetings/m.totalMeetings)*100}%`"
+                                                        :style="`width:${m.totalMeetings ? (m.completedMeetings / m.totalMeetings) * 100 : 0}%`"
                                                     ></div>
                                                 </div>
                                                 <span class="text-[10px] font-bold text-charcoal shrink-0">{{ m.completedMeetings }}/{{ m.totalMeetings }}</span>
@@ -480,6 +461,9 @@ const statusSesiLabel = (status) => {
                                         </div>
                                         <LmsIcon name="chevronRight" className="w-4 h-4 text-subtext shrink-0" />
                                     </div>
+                                </div>
+                                <div v-else class="text-center py-6 text-subtext text-xs">
+                                    Belum ada mata pelajaran terplotting.
                                 </div>
                             </div>
                         </div>

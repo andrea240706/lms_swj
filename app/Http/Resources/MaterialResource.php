@@ -29,6 +29,7 @@ class MaterialResource extends JsonResource
             'content_html' => $this->content_html,
             'link_url' => $this->link_url,
             'is_published' => $this->is_published,
+            'sort_order' => (int) ($this->sort_order ?? 0),
             'available_from' => $this->available_from?->toIso8601String(),
             'available_until' => $this->available_until?->toIso8601String(),
             'is_available' => $isAvailable,

@@ -23,21 +23,12 @@ class MeetingVideoController extends Controller
             'is_published' => ['boolean'],
         ]);
 
-        $url = $validated['url'];
-        $provider = 'other';
+        $meeting = Meeting::with('teachingAssignment')->findOrFail($validated['meeting_id']);
+        abort_unless($meeting->canBeManagedBy($request->user()), 403);
 
-        if (preg_match('/(?:youtu\.be\/|youtube\.com)/i', $url)) {
-            $provider = 'youtube';
-        } elseif (preg_match('/tiktok\.com/i', $url)) {
-            $provider = 'tiktok';
-        } elseif (preg_match('/instagram\.com/i', $url)) {
-            $provider = 'instagram';
-        } elseif (preg_match('/drive\.google\.com/i', $url)) {
-            $provider = 'drive';
-        }
-
-        $validated['provider'] = $provider;
+        $validated['provider'] = $this->resolveProvider($validated['url']);
         $validated['is_published'] = $request->boolean('is_published', true);
+        $validated['sort_order'] = $meeting->nextActivitySortOrder();
         $validated['created_by'] = $request->user()->id;
         $validated['updated_by'] = $request->user()->id;
 
@@ -59,6 +50,9 @@ class MeetingVideoController extends Controller
      */
     public function update(Request $request, MeetingVideo $video): RedirectResponse
     {
+        $video->loadMissing('meeting.teachingAssignment');
+        abort_unless($video->meeting->canBeManagedBy($request->user()), 403);
+
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:180'],
             'url' => ['required', 'url', 'max:2048'],
@@ -67,20 +61,7 @@ class MeetingVideoController extends Controller
             'is_published' => ['boolean'],
         ]);
 
-        $url = $validated['url'];
-        $provider = 'other';
-
-        if (preg_match('/(?:youtu\.be\/|youtube\.com)/i', $url)) {
-            $provider = 'youtube';
-        } elseif (preg_match('/tiktok\.com/i', $url)) {
-            $provider = 'tiktok';
-        } elseif (preg_match('/instagram\.com/i', $url)) {
-            $provider = 'instagram';
-        } elseif (preg_match('/drive\.google\.com/i', $url)) {
-            $provider = 'drive';
-        }
-
-        $validated['provider'] = $provider;
+        $validated['provider'] = $this->resolveProvider($validated['url']);
         $validated['is_published'] = $request->boolean('is_published', true);
         $validated['updated_by'] = $request->user()->id;
 
@@ -100,12 +81,33 @@ class MeetingVideoController extends Controller
     /**
      * Delete video.
      */
-    public function destroy(MeetingVideo $video): RedirectResponse
+    public function destroy(Request $request, MeetingVideo $video): RedirectResponse
     {
+        $video->loadMissing('meeting.teachingAssignment');
+        abort_unless($video->meeting->canBeManagedBy($request->user()), 403);
+
         $video->delete();
 
         notify()->success()->title('Berhasil')->message('Materi video berhasil dihapus.')->send();
 
         return back()->with('success', 'Materi video berhasil dihapus.');
+    }
+
+    private function resolveProvider(string $url): string
+    {
+        if (preg_match('/(?:youtu\.be\/|youtube\.com)/i', $url)) {
+            return 'youtube';
+        }
+        if (preg_match('/tiktok\.com/i', $url)) {
+            return 'tiktok';
+        }
+        if (preg_match('/instagram\.com/i', $url)) {
+            return 'instagram';
+        }
+        if (preg_match('/drive\.google\.com/i', $url)) {
+            return 'drive';
+        }
+
+        return 'other';
     }
 }

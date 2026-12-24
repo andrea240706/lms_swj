@@ -67,4 +67,30 @@ class Meeting extends Model
     {
         return $this->belongsTo(User::class, 'updated_by');
     }
+
+    /**
+     * Determine whether the given user can manage this meeting and its activities.
+     */
+    public function canBeManagedBy(User $user): bool
+    {
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        $this->loadMissing('teachingAssignment');
+
+        return $user->isTeacher() && $this->teachingAssignment?->teacher_id === $user->id;
+    }
+
+    /**
+     * Get the next sort order for a new activity inside this meeting.
+     */
+    public function nextActivitySortOrder(): int
+    {
+        $maxMaterial = (int) $this->materials()->max('sort_order');
+        $maxVideo = (int) $this->videos()->max('sort_order');
+        $maxAssignment = (int) $this->assignment()->max('sort_order');
+
+        return max($maxMaterial, $maxVideo, $maxAssignment) + 1;
+    }
 }

@@ -29,6 +29,7 @@ class MeetingVideoResource extends JsonResource
             'available_until' => $this->available_until?->toIso8601String(),
             'is_available' => $isAvailable,
             'is_published' => $this->is_published,
+            'sort_order' => (int) ($this->sort_order ?? 0),
         ];
     }
 }

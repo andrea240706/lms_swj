@@ -7,6 +7,7 @@ use App\Http\Requests\StoreMaterialRequest;
 use App\Http\Requests\UpdateMaterialRequest;
 use App\Models\Material;
 use App\Models\MaterialFile;
+use App\Models\Meeting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -33,6 +34,18 @@ class MaterialController extends Controller
         $data['is_published'] = $data['is_published'] ?? true;
         $data['created_by'] = $request->user()->id;
         $data['updated_by'] = $request->user()->id;
+
+        foreach (['available_from', 'available_until', 'link_url', 'content_html', 'description'] as $field) {
+            if (array_key_exists($field, $data) && trim((string) $data[$field]) === '') {
+                $data[$field] = null;
+            }
+        }
+
+        if (! empty($data['meeting_id'])) {
+            $meeting = Meeting::with('teachingAssignment')->findOrFail($data['meeting_id']);
+            abort_unless($meeting->canBeManagedBy($request->user()), 403);
+            $data['sort_order'] = $data['sort_order'] ?? $meeting->nextActivitySortOrder();
+        }
 
         $storedFiles = [];
 
@@ -62,6 +75,12 @@ class MaterialController extends Controller
     {
         $data = $request->validated();
         $data['updated_by'] = $request->user()->id;
+
+        foreach (['available_from', 'available_until', 'link_url', 'content_html', 'description'] as $field) {
+            if (array_key_exists($field, $data) && trim((string) $data[$field]) === '') {
+                $data[$field] = null;
+            }
+        }
 
         $material->update($data);
 

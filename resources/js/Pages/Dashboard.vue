@@ -312,7 +312,7 @@ const adminPageTitle = computed(() => {
                     :selectedDayDate="selectedDayDate"
                     :days="days"
                     :calendarEvents="calendarEvents"
-                    :assignments="assignments"
+                    :assignments="props.initialAssignments"
                     :materialsLock="materialsLock"
                     :isSidebarCollapsed="isSidebarCollapsed"
                     @selectTab="selectTab"

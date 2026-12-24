@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'available_from',
     'available_until',
     'is_published',
+    'sort_order',
     'created_by',
     'updated_by',
 ])]
@@ -32,6 +33,7 @@ class MeetingVideo extends Model
             'available_from' => 'datetime',
             'available_until' => 'datetime',
             'is_published' => 'boolean',
+            'sort_order' => 'integer',
         ];
     }
 
