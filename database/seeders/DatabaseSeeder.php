@@ -67,8 +67,5 @@ class DatabaseSeeder extends Seeder
                 ]
             );
         }
-
-        $this->call(AcademicScheduleSeeder::class);
-        $this->call(LmsDemoSeeder::class);
     }
 }
