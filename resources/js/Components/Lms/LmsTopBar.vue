@@ -155,7 +155,7 @@ const useActiveAcademicYear = () => {
             <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
                 <!-- Academic Term Selector -->
                 <div class="flex items-center gap-2 bg-white px-2.5 sm:px-3.5 py-2 rounded-2xl border border-[#ECEAE4] soft-shadow text-[11px] sm:text-xs font-bold text-charcoal">
-                    <span class="hidden sm:inline text-subtext">T.A</span>
+                    <span class="hidden sm:inline text-subtext">Tahun Ajaran</span>
                     <select
                         v-if="showAcademicYearSelector && hasAcademicYears"
                         :value="activeAcademicYearId ?? ''"

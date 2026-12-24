@@ -50,7 +50,7 @@ const handleEmptyStateAction = () => {
     openAddGuruMapelModal();
 };
 
-// Modal: Tambah Plotting Guru Mapel
+// Modal: Tambah Penugasan Guru dan Mata Pelajaran
 const isGuruMapelModalOpen = ref(false);
 const guruMapelForm = ref({
     teacherId: null,
@@ -100,7 +100,7 @@ const saveGuruMapel = () => {
         {
             preserveScroll: true,
             onError: (errors) => {
-                emit('showToast', Object.values(errors)[0] || 'Plotting guru gagal disimpan.');
+                emit('showToast', Object.values(errors)[0] || 'Penugasan guru gagal disimpan.');
             },
             onSuccess: () => {
                 isGuruMapelModalOpen.value = false;
@@ -115,8 +115,8 @@ const saveGuruMapel = () => {
         <!-- Header -->
         <div class="bg-white rounded-[26px] p-4 border border-[#ECEAE4] soft-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-                <h3 class="text-sm font-extrabold text-charcoal">Distribusi Pengampu Mata Pelajaran (Plotting Guru Mapel)</h3>
-                <p class="text-xs text-subtext mt-0.5">Menentukan guru mata pelajaran untuk tiap rombel &amp; total beban jam mengajar mingguan.</p>
+                <h3 class="text-sm font-extrabold text-charcoal">Penugasan Guru dan Mata Pelajaran</h3>
+                <p class="text-xs text-subtext mt-0.5">Tentukan guru, mata pelajaran, rombel, dan beban jam mengajar mingguan.</p>
                 <p class="text-[11px] font-bold text-sky-dark mt-1">Tahun Ajaran: {{ selectedAcademicYearLabel }}</p>
             </div>
             <button
@@ -126,17 +126,17 @@ const saveGuruMapel = () => {
                 :title="prerequisite?.message || ''"
                 class="px-4 py-2 rounded-2xl bg-charcoal text-white text-xs font-bold hover:bg-black active:scale-95 transition-all cursor-pointer shadow-xs shrink-0 flex items-center gap-1.5 self-start sm:self-auto disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-charcoal"
             >
-                <span>+ Plot Guru Mapel</span>
+                <span>+ Tambah Penugasan</span>
             </button>
         </div>
 
         <AdminEmptyState
             v-if="filteredPlottingGuru.length === 0"
-            :title="prerequisite ? 'Plotting belum dapat ditambahkan' : 'Belum ada Plotting Guru Mapel'"
+            :title="prerequisite ? 'Penugasan belum dapat ditambahkan' : 'Belum ada penugasan guru'"
             :description="prerequisite
-                ? 'Plotting guru membutuhkan tahun ajaran aktif, rombel, mata pelajaran, dan akun guru.'
-                : `Belum ada guru yang diploting untuk tahun ajaran ${selectedAcademicYearLabel}.`"
-            :action-label="prerequisite ? prerequisite.label : '+ Plot Guru Mapel'"
+                ? 'Penugasan membutuhkan tahun ajaran, rombel, mata pelajaran, dan akun guru.'
+                : `Belum ada penugasan guru untuk tahun ajaran ${selectedAcademicYearLabel}.`"
+            :action-label="prerequisite ? prerequisite.label : '+ Tambah Penugasan'"
             :note="prerequisite?.message || ''"
             icon="task"
             @action="handleEmptyStateAction"
@@ -168,7 +168,7 @@ const saveGuruMapel = () => {
                     </span>
                     <button
                         type="button"
-                        @click="$emit('showToast', `Status plotting untuk ${g.guruName} valid.`)"
+                        @click="$emit('showToast', `Penugasan untuk ${g.guruName} valid.`)"
                         class="px-3 py-1.5 rounded-xl bg-charcoal text-white text-xs font-bold hover:opacity-90 active:scale-95 transition-all cursor-pointer shadow-2xs"
                     >
                         Validasi
@@ -177,7 +177,7 @@ const saveGuruMapel = () => {
             </div>
         </div>
 
-        <!-- MODAL: TAMBAH PLOTTING GURU MAPEL -->
+        <!-- MODAL: TAMBAH PENUGASAN GURU -->
         <Transition
             enter-active-class="transition-opacity duration-200"
             enter-from-class="opacity-0"
@@ -193,7 +193,7 @@ const saveGuruMapel = () => {
             >
                 <div class="bg-white w-full max-w-md rounded-t-[32px] sm:rounded-[32px] p-5 sm:p-6 shadow-2xl space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-[#ECEAE4]">
-                        <h3 class="text-base font-extrabold text-charcoal">Plotting Pengampu Mata Pelajaran</h3>
+                        <h3 class="text-base font-extrabold text-charcoal">Penugasan Guru dan Mata Pelajaran</h3>
                         <button
                             type="button"
                             @click="isGuruMapelModalOpen = false"

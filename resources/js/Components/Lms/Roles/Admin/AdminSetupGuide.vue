@@ -17,7 +17,7 @@ const {
     rombelList,
     mapelList,
     teachersList,
-    plottingGuruList,
+    teachingAssignments,
     plottingWaliList,
     jadwalList,
     setSelectedActiveAcademicYear,
@@ -27,8 +27,8 @@ const selectedRombels = computed(() => {
     return rombelList.value.filter((rombel) => rombel.academicYearId === selectedAcademicYearId.value);
 });
 
-const selectedPlottingGuru = computed(() => {
-    return plottingGuruList.value.filter((item) => item.academicYearId === selectedAcademicYearId.value);
+const selectedTeachingAssignments = computed(() => {
+    return teachingAssignments.value.filter((item) => item.academicYearId === selectedAcademicYearId.value);
 });
 
 const selectedPlottingWali = computed(() => {
@@ -45,7 +45,7 @@ const departmentCount = computed(() => departmentsList.value.length);
 const teacherCount = computed(() => teachersList.value.length);
 const mapelCount = computed(() => mapelList.value.length);
 const rombelCount = computed(() => selectedRombels.value.length);
-const plottingGuruCount = computed(() => selectedPlottingGuru.value.length);
+const plottingGuruCount = computed(() => selectedTeachingAssignments.value.length);
 const jadwalCount = computed(() => selectedJadwal.value.length);
 const plottedWaliCount = computed(() => {
     return selectedPlottingWali.value.filter((item) => item.status === 'Terplot').length;
@@ -71,12 +71,12 @@ const steps = computed(() => {
         {
             id: 'jurusan',
             tab: 'jurusan',
-            label: 'Jurusan (Keahlian)',
+            label: 'Program Keahlian',
             description: 'Dibutuhkan saat membuat rombel.',
             icon: 'folder',
             done: departmentCount.value > 0,
-            countLabel: `${departmentCount.value} jurusan`,
-            blockedReason: !hasAnyYear.value ? 'Buat tahun ajaran terlebih dahulu.' : null,
+            countLabel: `${departmentCount.value} program keahlian`,
+            blockedReason: !yearReady ? 'Buat dan aktifkan tahun ajaran terlebih dahulu.' : null,
         },
         {
             id: 'pengguna',
@@ -86,7 +86,7 @@ const steps = computed(() => {
             icon: 'user',
             done: teacherCount.value > 0,
             countLabel: `${teacherCount.value} guru/wali · ${siswaCount.value} siswa`,
-            blockedReason: !hasAnyYear.value ? 'Buat tahun ajaran terlebih dahulu.' : null,
+            blockedReason: !yearReady ? 'Buat dan aktifkan tahun ajaran terlebih dahulu.' : null,
         },
         {
             id: 'matapelajaran',
@@ -96,34 +96,34 @@ const steps = computed(() => {
             icon: 'task',
             done: mapelCount.value > 0,
             countLabel: `${mapelCount.value} mata pelajaran`,
-            blockedReason: !hasAnyYear.value
-                ? 'Buat tahun ajaran terlebih dahulu.'
+            blockedReason: !yearReady
+                ? 'Buat dan aktifkan tahun ajaran terlebih dahulu.'
                 : departmentCount.value === 0
-                  ? 'Buat jurusan terlebih dahulu.'
+                  ? 'Buat program keahlian terlebih dahulu.'
                   : null,
         },
         {
             id: 'rombel',
             tab: 'rombel',
-            label: 'Rombel (Kelas)',
+            label: 'Rombel / Kelas',
             description: 'Kelas pada tahun ajaran terpilih.',
             icon: 'book',
             done: rombelCount.value > 0,
             countLabel: `${rombelCount.value} rombel`,
-            blockedReason: !hasAnyYear.value
-                ? 'Buat tahun ajaran terlebih dahulu.'
+            blockedReason: !yearReady
+                ? 'Buat dan aktifkan tahun ajaran terlebih dahulu.'
                 : departmentCount.value === 0
-                  ? 'Buat jurusan terlebih dahulu.'
+                  ? 'Buat program keahlian terlebih dahulu.'
                   : null,
         },
         {
             id: 'plottingguru',
             tab: 'plottingguru',
-            label: 'Plotting Guru Mapel',
-            description: 'Hubungkan guru, mapel, dan rombel.',
+            label: 'Penugasan Guru & Mata Pelajaran',
+            description: 'Hubungkan guru dengan mata pelajaran dan rombel sebelum menyusun jadwal.',
             icon: 'user',
             done: plottingGuruCount.value > 0,
-            countLabel: `${plottingGuruCount.value} plotting`,
+            countLabel: `${plottingGuruCount.value} penugasan`,
             blockedReason: rombelCount.value === 0
                 ? 'Buat rombel terlebih dahulu.'
                 : teacherCount.value === 0
@@ -133,30 +133,30 @@ const steps = computed(() => {
                     : null,
         },
         {
-            id: 'jadwalpelajaran',
-            tab: 'jadwalpelajaran',
-            label: 'Jadwal Pelajaran',
-            description: 'Atur hari, jam, dan ruang kelas.',
-            icon: 'clock',
-            done: jadwalCount.value > 0,
-            countLabel: `${jadwalCount.value} sesi jadwal`,
-            blockedReason: plottingGuruCount.value === 0
-                ? 'Buat plotting guru mapel terlebih dahulu.'
-                : null,
-        },
-        {
             id: 'walikelas',
             tab: 'walikelas',
             label: 'Wali Kelas',
             description: 'Tetapkan wali untuk tiap rombel.',
             icon: 'shield',
             done: plottedWaliCount.value > 0,
-            countLabel: `${plottedWaliCount.value} dari ${rombelCount.value} rombel terplot`,
+            countLabel: `${plottedWaliCount.value} dari ${rombelCount.value} rombel memiliki wali kelas`,
             blockedReason: rombelCount.value === 0
                 ? 'Buat rombel terlebih dahulu.'
                 : teacherCount.value === 0
                   ? 'Tambah akun guru terlebih dahulu.'
                   : null,
+        },
+        {
+            id: 'jadwalpelajaran',
+            tab: 'jadwalpelajaran',
+            label: 'Jadwal Pelajaran',
+            description: 'Atur hari, jam, dan ruang untuk penugasan yang tersedia.',
+            icon: 'calendar',
+            done: jadwalCount.value > 0,
+            countLabel: `${jadwalCount.value} sesi jadwal`,
+            blockedReason: plottingGuruCount.value === 0
+                ? 'Buat penugasan guru dan mata pelajaran terlebih dahulu.'
+                : null,
         },
     ];
 });
@@ -186,7 +186,7 @@ const openStep = (step) => {
                     <h3 class="text-sm font-black text-charcoal uppercase tracking-wider">Alur Persiapan Sekolah</h3>
                 </div>
                 <p class="text-xs text-subtext mt-1">
-                    Ikuti urutan dari atas agar data master dan penugasan saling terhubung.
+                    Ikuti urutan ini agar data sekolah, penugasan, dan jadwal saling terhubung.
                     Data ditampilkan untuk
                     <strong class="text-charcoal">{{ selectedAcademicYearLabel }}</strong>.
                 </p>

@@ -107,7 +107,7 @@ const activateTahunAjaran = (ta) => {
         <!-- Header & Action Bar -->
         <div class="bg-white rounded-[26px] p-4 border border-[#ECEAE4] soft-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-                <h3 class="text-sm font-extrabold text-charcoal">Data Master: Tahun Ajaran &amp; Semester</h3>
+                <h3 class="text-sm font-extrabold text-charcoal">Tahun Ajaran &amp; Semester</h3>
                 <p class="text-xs text-subtext mt-0.5">Atur kalender semester, periode aktif KBM, dan arsip tahun ajaran.</p>
             </div>
 

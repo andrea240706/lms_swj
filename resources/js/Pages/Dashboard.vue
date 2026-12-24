@@ -223,32 +223,32 @@ const handleLogout = () => {
 
 const adminPageTitle = computed(() => {
     const map = {
-        dashboard: 'Dashboard â€¢ Operasional Akademik Sekolah',
-        home: 'Dashboard â€¢ Operasional Akademik Sekolah',
-        pengguna: 'Manajemen Pengguna (Siswa, Guru, Wali, Kepsek)',
-        tahunajaran: 'Data Master â€¢ Tahun Ajaran',
-        master_ta: 'Data Master â€¢ Tahun Ajaran',
-        jurusan: 'Data Master â€¢ Kompetensi Keahlian (Jurusan)',
-        master_jurusan: 'Data Master â€¢ Kompetensi Keahlian (Jurusan)',
-        master: 'Data Master â€¢ Kompetensi Keahlian (Jurusan)',
-        rombel: 'Data Master â€¢ Rombongan Belajar (Kelas)',
-        master_rombel: 'Data Master â€¢ Rombongan Belajar (Kelas)',
-        matapelajaran: 'Data Master â€¢ Mata Pelajaran Kurikulum',
-        master_mapel: 'Data Master â€¢ Mata Pelajaran Kurikulum',
-        jadwalpelajaran: 'Penugasan â€¢ Jadwal Pelajaran Mingguan',
-        penugasan_jadwal: 'Penugasan â€¢ Jadwal Pelajaran Mingguan',
-        penugasan: 'Penugasan â€¢ Jadwal Pelajaran Mingguan',
-        plottingguru: 'Penugasan â€¢ Plotting Guru Pengampu Mapel',
-        penugasan_guru: 'Penugasan â€¢ Plotting Guru Pengampu Mapel',
-        walikelas: 'Penugasan â€¢ Penetapan Wali Kelas',
-        penugasan_wali: 'Penugasan â€¢ Penetapan Wali Kelas',
+        dashboard: 'Dashboard • Operasional Akademik Sekolah',
+        home: 'Dashboard • Operasional Akademik Sekolah',
+        pengguna: 'Data Sekolah • Pengguna & Akun',
+        tahunajaran: 'Data Sekolah • Tahun Ajaran',
+        master_ta: 'Data Sekolah • Tahun Ajaran',
+        jurusan: 'Data Sekolah • Program Keahlian',
+        master_jurusan: 'Data Sekolah • Program Keahlian',
+        master: 'Data Sekolah • Program Keahlian',
+        rombel: 'Data Sekolah • Rombel / Kelas',
+        master_rombel: 'Data Sekolah • Rombel / Kelas',
+        matapelajaran: 'Data Sekolah • Mata Pelajaran',
+        master_mapel: 'Data Sekolah • Mata Pelajaran',
+        jadwalpelajaran: 'Penugasan • Jadwal Pelajaran Mingguan',
+        penugasan_jadwal: 'Penugasan • Jadwal Pelajaran Mingguan',
+        penugasan: 'Penugasan • Jadwal Pelajaran Mingguan',
+        plottingguru: 'Penugasan • Guru & Mata Pelajaran',
+        penugasan_guru: 'Penugasan • Guru & Mata Pelajaran',
+        walikelas: 'Penugasan • Wali Kelas',
+        penugasan_wali: 'Penugasan • Wali Kelas',
     };
     return map[activeTab.value] || 'Operasional Akademik Sekolah';
 });
 </script>
 
 <template>
-    <Head :title="`LMS SMK â€” ${currentRole.label} (${currentRole.userName})`" />
+    <Head :title="`LMS SMK — ${currentRole.label} (${currentRole.userName})`" />
 
     <!-- Outer Page Container: Horizontal Shell on Desktop -->
     <div

@@ -57,12 +57,12 @@ const openEditModal = (item) => {
 
 const saveJurusan = () => {
     if (!jurusanForm.value.code.trim() || !jurusanForm.value.name.trim()) {
-        emit('showToast', 'Lengkapi Kode dan Nama Jurusan.');
+        emit('showToast', 'Lengkapi kode dan nama program keahlian.');
         return;
     }
 
     const onError = (errors) => {
-        emit('showToast', Object.values(errors)[0] || 'Jurusan gagal disimpan.');
+        emit('showToast', Object.values(errors)[0] || 'Program keahlian gagal disimpan.');
     };
 
     if (isEditing.value && jurusanForm.value.id) {
@@ -95,15 +95,15 @@ const saveJurusan = () => {
 const deleteJurusan = (code) => {
     const target = departmentsList.value.find((j) => j.code === code);
     if (!target?.id) {
-        emit('showToast', 'Data jurusan tidak ditemukan.');
+        emit('showToast', 'Program keahlian tidak ditemukan.');
         return;
     }
-    if (!window.confirm('Hapus jurusan [' + target.name + ']? Tindakan ini tidak dapat dibatalkan.')) {
+    if (!window.confirm('Hapus program keahlian [' + target.name + ']? Tindakan ini tidak dapat dibatalkan.')) {
         return;
     }
     router.delete(route('admin.departments.destroy', target.id), {
         preserveScroll: true,
-        onError: (errors) => emit('showToast', Object.values(errors)[0] || 'Jurusan gagal dihapus.'),
+        onError: (errors) => emit('showToast', Object.values(errors)[0] || 'Program keahlian gagal dihapus.'),
     });
 };
 
@@ -114,7 +114,7 @@ const deleteJurusan = (code) => {
         <!-- Top Bar -->
         <div class="bg-white rounded-[26px] p-4 border border-[#ECEAE4] soft-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-                <h3 class="text-sm font-extrabold text-charcoal">Data Master: Kompetensi Keahlian (Jurusan)</h3>
+                <h3 class="text-sm font-extrabold text-charcoal">Program Keahlian</h3>
                 <p class="text-xs text-subtext mt-0.5">Kelola program keahlian kejuruan, jenjang tingkat, dan kepala bengkel / laboratorium.</p>
                 <p class="text-[11px] font-bold text-sky-dark mt-1">
                     Statistik Rombel &amp; Siswa: {{ selectedAcademicYearLabel }}
@@ -126,16 +126,16 @@ const deleteJurusan = (code) => {
                 @click="openAddModal"
                 class="px-4 py-2 rounded-2xl bg-charcoal text-white text-xs font-bold hover:bg-black active:scale-95 transition-all cursor-pointer shadow-xs flex items-center gap-1.5 self-start sm:self-auto"
             >
-                <span>+ Tambah Jurusan</span>
+                <span>+ Tambah Program Keahlian</span>
             </button>
         </div>
 
         <AdminEmptyState
             v-if="departmentsList.length === 0"
-            title="Belum ada Jurusan"
-            description="Tambahkan kompetensi keahlian lebih dulu agar rombel dan mata pelajaran jurusan dapat dibuat."
+            title="Belum ada Program Keahlian"
+            description="Tambahkan program keahlian agar rombel dan mata pelajaran dapat diatur sesuai bidang."
             icon="folder"
-            action-label="+ Tambah Jurusan"
+            action-label="+ Tambah Program Keahlian"
             @action="openAddModal"
         />
 
@@ -157,7 +157,7 @@ const deleteJurusan = (code) => {
                                 type="button"
                                 @click="openEditModal(j)"
                                 class="px-2.5 py-1 rounded-lg bg-canvas border border-[#ECEAE4] text-xs font-bold text-charcoal hover:bg-white active:scale-95 transition-all cursor-pointer shadow-2xs"
-                                title="Edit Jurusan"
+                                title="Edit Program Keahlian"
                             >
                                 Edit
                             </button>
@@ -165,7 +165,7 @@ const deleteJurusan = (code) => {
                                 type="button"
                                 @click="deleteJurusan(j.code)"
                                 class="px-2 py-1 rounded-lg bg-canvas border border-[#ECEAE4] text-[#D32F2F] hover:bg-blossom-light text-xs font-bold active:scale-95 transition-all cursor-pointer shadow-2xs"
-                                title="Hapus Jurusan"
+                                title="Hapus Program Keahlian"
                             >
                                 <LmsIcon name="trash" className="w-3.5 h-3.5" />
                             </button>
@@ -187,7 +187,7 @@ const deleteJurusan = (code) => {
             </div>
         </div>
 
-        <!-- MODAL: TAMBAH / EDIT JURUSAN -->
+        <!-- MODAL: TAMBAH / EDIT PROGRAM KEAHLIAN -->
         <Transition
             enter-active-class="transition-opacity duration-200"
             enter-from-class="opacity-0"
@@ -205,7 +205,7 @@ const deleteJurusan = (code) => {
                     <div class="flex items-center justify-between pb-3 border-b border-[#ECEAE4]">
                         <div>
                             <h3 class="text-base font-extrabold text-charcoal">
-                                {{ isEditing ? 'Edit' : 'Tambah' }} Jurusan
+                                {{ isEditing ? 'Edit' : 'Tambah' }} Program Keahlian
                             </h3>
                             <p class="text-xs text-subtext mt-0.5">Konfigurasi program keahlian kejuruan.</p>
                         </div>
@@ -221,7 +221,7 @@ const deleteJurusan = (code) => {
                     <div class="space-y-3 text-xs">
                         <div class="grid grid-cols-2 gap-3">
                             <div>
-                                <label class="block font-extrabold text-charcoal mb-1">Kode Jurusan</label>
+                                <label class="block font-extrabold text-charcoal mb-1">Kode Program Keahlian</label>
                                 <input
                                     v-model="jurusanForm.code"
                                     type="text"
@@ -241,7 +241,7 @@ const deleteJurusan = (code) => {
                             </div>
                         </div>
                         <div>
-                            <label class="block font-extrabold text-charcoal mb-1">Nama Program Keahlian (Jurusan)</label>
+                            <label class="block font-extrabold text-charcoal mb-1">Nama Program Keahlian</label>
                             <input
                                 v-model="jurusanForm.name"
                                 type="text"

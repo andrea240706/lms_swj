@@ -171,7 +171,7 @@ const saveWali = () => {
             >
                 <div class="bg-white w-full max-w-md rounded-t-[32px] sm:rounded-[32px] p-5 sm:p-6 shadow-2xl space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-[#ECEAE4]">
-                        <h3 class="text-base font-extrabold text-charcoal">Penetapan Wali Kelas</h3>
+                        <h3 class="text-base font-extrabold text-charcoal">Wali Kelas</h3>
                         <button
                             type="button"
                             @click="isWaliModalOpen = false"

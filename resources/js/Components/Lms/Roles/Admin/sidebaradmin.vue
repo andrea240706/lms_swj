@@ -28,27 +28,27 @@ const emit = defineEmits([
 
 const adminSections = [
     {
-        title: 'Menu Utama',
+        title: 'Ringkasan',
         tabs: [
             { id: 'dashboard', label: 'Dashboard', icon: 'home' },
-            { id: 'pengguna', label: 'Pengguna', icon: 'user' },
         ],
     },
     {
-        title: 'Data Master',
+        title: 'Data Sekolah',
         tabs: [
             { id: 'tahunajaran', label: 'Tahun Ajaran', icon: 'clock' },
-            { id: 'jurusan', label: 'Jurusan (Keahlian)', icon: 'folder' },
-            { id: 'rombel', label: 'Rombel (Kelas)', icon: 'book' },
+            { id: 'jurusan', label: 'Program Keahlian', icon: 'folder' },
+            { id: 'pengguna', label: 'Pengguna & Akun', icon: 'user' },
             { id: 'matapelajaran', label: 'Mata Pelajaran', icon: 'task' },
+            { id: 'rombel', label: 'Rombel / Kelas', icon: 'book' },
         ],
     },
     {
         title: 'Penugasan & Jadwal',
         tabs: [
-            { id: 'jadwalpelajaran', label: 'Jadwal Pelajaran', icon: 'clock' },
-            { id: 'plottingguru', label: 'Plotting Guru Mapel', icon: 'user' },
-            { id: 'walikelas', label: 'Penetapan Wali Kelas', icon: 'shield' },
+            { id: 'plottingguru', label: 'Penugasan Guru & Mata Pelajaran', icon: 'user' },
+            { id: 'walikelas', label: 'Wali Kelas', icon: 'shield' },
+            { id: 'jadwalpelajaran', label: 'Jadwal Pelajaran', icon: 'calendar' },
         ],
     },
 ];

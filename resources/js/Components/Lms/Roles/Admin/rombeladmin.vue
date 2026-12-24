@@ -167,7 +167,7 @@ const deleteRombel = (code) => {
         <!-- Top Bar -->
         <div class="bg-white rounded-[26px] p-4 border border-[#ECEAE4] soft-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-                <h3 class="text-sm font-extrabold text-charcoal">Data Master: Rombongan Belajar (Rombel / Kelas)</h3>
+                <h3 class="text-sm font-extrabold text-charcoal">Rombel / Kelas</h3>
                 <p class="text-xs text-subtext mt-0.5">Daftar kelas aktif, homebase ruangan, wali kelas, dan kapasitas siswa.</p>
                 <p class="text-[11px] font-bold text-sky-dark mt-1">Tahun Ajaran: {{ selectedAcademicYearLabel }}</p>
             </div>

@@ -871,6 +871,17 @@ export const applyLmsData = (payload) => {
             schedules: adminData.initialJadwalMingguan,
             plottingWali: adminData.initialPlottingWali,
             plottingGuru: adminData.initialPlottingGuruMapel,
+            teachingAssignments: assignments.map((assignment) => ({
+                id: assignment.id,
+                academicYearId: assignment.academic_year_id ?? null,
+                rombelId: assignment.rombel_id ?? null,
+                rombel: assignment.rombel || '',
+                subjectId: assignment.subject_id ?? null,
+                subject: assignment.subject || '',
+                teacherId: assignment.teacher_id ?? null,
+                teacher: assignment.teacher || '',
+                room: assignment.room || '',
+            })),
         },
         wali: {
             info: waliData.rombelInfo,

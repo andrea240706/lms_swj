@@ -14,9 +14,9 @@ const {
     activeAcademicYear,
     jadwalList: jadwalMingguan,
     rombelList: masterRombelList,
-    mapelList: masterMapelList,
     teachersList: allGuruList,
     roomsList: masterRuanganList,
+    teachingAssignments,
 } = useLmsStore();
 
 const jadwalViewMode = ref('rombel'); // 'rombel' | 'guru'
@@ -26,6 +26,9 @@ const selectedGuruFilter = ref(allGuruList.value[0]?.name || '');
 
 const filteredRombelList = computed(() => {
     return masterRombelList.value.filter((rombel) => rombel.academicYearId === selectedAcademicYearId.value);
+});
+const filteredTeachingAssignments = computed(() => {
+    return teachingAssignments.value.filter((assignment) => assignment.academicYearId === selectedAcademicYearId.value);
 });
 
 watch(selectedAcademicYearId, () => {
@@ -130,11 +133,8 @@ const prerequisite = computed(() => {
     if (filteredRombelList.value.length === 0) {
         return { message: `Belum ada rombel pada tahun ajaran ${selectedAcademicYearLabel.value}.`, label: 'Buka Rombel', tab: 'rombel' };
     }
-    if (masterMapelList.value.length === 0) {
-        return { message: 'Belum ada mata pelajaran untuk dijadwalkan.', label: 'Buka Mata Pelajaran', tab: 'matapelajaran' };
-    }
-    if (allGuruList.value.length === 0) {
-        return { message: 'Belum ada akun guru untuk dijadwalkan.', label: 'Buka Pengguna', tab: 'pengguna' };
+    if (filteredTeachingAssignments.value.length === 0) {
+        return { message: 'Belum ada penugasan guru, mata pelajaran, dan rombel pada tahun ajaran ini.', label: 'Buat Penugasan Guru', tab: 'plottingguru' };
     }
     return null;
 });
@@ -155,25 +155,33 @@ const openAddJadwalModal = (prefillHari = null, prefillRombel = null) => {
     const prefillRombelName =
         prefillRombel ||
         (selectedRombelFilter.value !== 'semua' ? selectedRombelFilter.value : filteredRombelList.value[0].name);
-    const selectedRombel = filteredRombelList.value.find((r) => r.name === prefillRombelName);
-    const selectedMapel = masterMapelList.value[0];
-    const selectedGuru = allGuruList.value[0];
+    const assignment = prefillRombel
+        ? filteredTeachingAssignments.value.find((item) => item.rombel === prefillRombelName)
+        : selectedRombelFilter.value !== 'semua'
+            ? filteredTeachingAssignments.value.find((item) => item.rombel === selectedRombelFilter.value)
+            : filteredTeachingAssignments.value[0];
+
+    if (!assignment) {
+        emit('showToast', `Belum ada penugasan guru dan mata pelajaran untuk ${prefillRombelName}.`);
+        emit('selectTab', 'plottingguru');
+        return;
+    }
 
     isEditingJadwal.value = false;
     jadwalForm.value = {
         id: null,
         academicYearId: selectedAcademicYearId.value,
-        teachingAssignmentId: null,
+        teachingAssignmentId: assignment.id,
         ta: selectedAcademicYearLabel.value,
         hari: prefillHari || selectedHariJadwal.value,
         jamKe: slotJamPelajaran[0].label,
-        rombel: selectedRombel?.name || prefillRombelName,
-        rombelId: selectedRombel?.id ?? null,
-        mapel: selectedMapel?.name || '',
-        subjectId: selectedMapel?.id ?? null,
-        guru: selectedGuru?.name || '',
-        teacherId: selectedGuru?.id ?? null,
-        ruang: masterRuanganList.value[0] || '-',
+        rombel: assignment.rombel,
+        rombelId: assignment.rombelId,
+        mapel: assignment.subject,
+        subjectId: assignment.subjectId,
+        guru: assignment.teacher,
+        teacherId: assignment.teacherId,
+        ruang: assignment.room || masterRuanganList.value[0] || '-',
         status: 'Terjadwal',
     };
     isJadwalModalOpen.value = true;
@@ -181,36 +189,41 @@ const openAddJadwalModal = (prefillHari = null, prefillRombel = null) => {
 
 const openEditJadwalModal = (item) => {
     const clone = JSON.parse(JSON.stringify(item));
-    const matchedRombel = filteredRombelList.value.find((r) => r.name === clone.rombel);
-    const matchedMapel = masterMapelList.value.find((m) => m.name === clone.mapel);
-    const matchedGuru = allGuruList.value.find((g) => g.name === clone.guru);
+    const matchedAssignment = filteredTeachingAssignments.value.find((assignment) => assignment.id === clone.teachingAssignmentId)
+        || filteredTeachingAssignments.value.find((assignment) => assignment.rombel === clone.rombel && assignment.subject === clone.mapel && assignment.teacher === clone.guru);
 
     isEditingJadwal.value = true;
     jadwalForm.value = {
         ...clone,
-        rombelId: matchedRombel?.id ?? null,
-        subjectId: matchedMapel?.id ?? null,
-        teacherId: matchedGuru?.id ?? null,
+        teachingAssignmentId: matchedAssignment?.id ?? '',
+        rombelId: matchedAssignment?.rombelId ?? null,
+        subjectId: matchedAssignment?.subjectId ?? null,
+        teacherId: matchedAssignment?.teacherId ?? null,
     };
     isJadwalModalOpen.value = true;
 };
 
-const syncJadwalRombelId = () => {
-    jadwalForm.value.rombelId =
-        filteredRombelList.value.find((r) => r.name === jadwalForm.value.rombel)?.id ?? null;
-};
+const syncJadwalAssignment = () => {
+    const assignment = filteredTeachingAssignments.value.find((item) => item.id === Number(jadwalForm.value.teachingAssignmentId));
+    if (!assignment) {
+        return;
+    }
 
-const syncJadwalSubjectId = () => {
-    jadwalForm.value.subjectId =
-        masterMapelList.value.find((m) => m.name === jadwalForm.value.mapel)?.id ?? null;
-};
-
-const syncJadwalTeacherId = () => {
-    jadwalForm.value.teacherId =
-        allGuruList.value.find((g) => g.name === jadwalForm.value.guru)?.id ?? null;
+    jadwalForm.value.rombel = assignment.rombel;
+    jadwalForm.value.rombelId = assignment.rombelId;
+    jadwalForm.value.mapel = assignment.subject;
+    jadwalForm.value.subjectId = assignment.subjectId;
+    jadwalForm.value.guru = assignment.teacher;
+    jadwalForm.value.teacherId = assignment.teacherId;
+    jadwalForm.value.ruang = assignment.room || jadwalForm.value.ruang;
 };
 
 const saveJadwal = () => {
+    if (!jadwalForm.value.teachingAssignmentId) {
+        emit('showToast', 'Pilih penugasan guru dan mata pelajaran terlebih dahulu.');
+        return;
+    }
+
     const conflict = detectConflict(jadwalForm.value, isEditingJadwal.value ? jadwalForm.value.id : null);
     if (conflict.conflict) {
         emit('showToast', conflict.message);
@@ -219,7 +232,7 @@ const saveJadwal = () => {
 
     const payload = {
         academic_year_id: selectedAcademicYearId.value,
-        teaching_assignment_id: null,
+        teaching_assignment_id: jadwalForm.value.teachingAssignmentId || null,
         rombel_id: jadwalForm.value.rombelId || null,
         subject_id: jadwalForm.value.subjectId || null,
         teacher_id: jadwalForm.value.teacherId || null,
@@ -697,17 +710,18 @@ const executeCloneJadwal = () => {
                     </div>
 
                     <div class="space-y-3 text-xs">
-                        <!-- Rombel & Hari -->
+                        <!-- Penugasan & Hari -->
                         <div class="grid grid-cols-2 gap-3">
                             <div>
-                                <label class="block font-extrabold text-charcoal mb-1">Target Rombel (Kelas)</label>
+                                <label class="block font-extrabold text-charcoal mb-1">Penugasan Guru, Mata Pelajaran, dan Kelas</label>
                                 <select
-                                    v-model="jadwalForm.rombel"
-                                    @change="syncJadwalRombelId"
+                                    v-model="jadwalForm.teachingAssignmentId"
+                                    @change="syncJadwalAssignment"
                                     class="w-full bg-canvas border border-[#ECEAE4] rounded-2xl px-3 py-2.5 text-xs text-charcoal focus:outline-none focus:border-charcoal/40 font-bold"
                                 >
-                                    <option v-for="r in filteredRombelList" :key="r.code" :value="r.name">
-                                        {{ r.name }} ({{ r.jurusan }})
+                                    <option value="" disabled>Pilih penugasan yang sudah dibuat</option>
+                                    <option v-for="assignment in filteredTeachingAssignments" :key="assignment.id" :value="assignment.id">
+                                        {{ assignment.teacher }} Â· {{ assignment.subject }} Â· {{ assignment.rombel }}
                                     </option>
                                 </select>
                             </div>
@@ -737,34 +751,7 @@ const executeCloneJadwal = () => {
                                 </option>
                             </select>
                         </div>
-
-                        <!-- Mata Pelajaran -->
-                        <div>
-                            <label class="block font-extrabold text-charcoal mb-1">Mata Pelajaran</label>
-                            <select
-                                v-model="jadwalForm.mapel"
-                                @change="syncJadwalSubjectId"
-                                class="w-full bg-canvas border border-[#ECEAE4] rounded-2xl px-3 py-2.5 text-xs text-charcoal focus:outline-none focus:border-charcoal/40 font-bold"
-                            >
-                                <option v-for="m in masterMapelList" :key="m.code" :value="m.name">
-                                    [{{ m.code }}] {{ m.name }} • ({{ m.jurusan }})
-                                </option>
-                            </select>
-                        </div>
-
-                        <!-- Guru Pengampu -->
-                        <div>
-                            <label class="block font-extrabold text-charcoal mb-1">Guru Pengampu</label>
-                            <select
-                                v-model="jadwalForm.guru"
-                                @change="syncJadwalTeacherId"
-                                class="w-full bg-canvas border border-[#ECEAE4] rounded-2xl px-3 py-2.5 text-xs text-charcoal focus:outline-none focus:border-charcoal/40 font-bold"
-                            >
-                                <option v-for="g in allGuruList" :key="g.nip" :value="g.name">
-                                    {{ g.name }} — {{ g.bidang }}
-                                </option>
-                            </select>
-                        </div>
+                        <p class="text-[11px] text-subtext">Guru, mata pelajaran, dan kelas mengikuti penugasan yang dipilih.</p>
 
                         <!-- Ruangan / Bengkel / Lab -->
                         <div>
