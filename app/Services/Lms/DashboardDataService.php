@@ -54,7 +54,49 @@ class DashboardDataService
             'student_grades' => $this->studentGrades(),
             'counseling_logs' => $this->counselingLogs(),
             'teacher_journals' => $this->teacherJournals(),
+            'recent_activities' => $this->recentActivities(),
         ];
+    }
+
+    /**
+     * @return array<int, array{title: string, detail: string, date: string, timestamp: int}>
+     */
+    private function recentActivities(): array
+    {
+        $activities = collect();
+
+        User::query()->latest('updated_at')->limit(5)->get(['name', 'created_at', 'updated_at'])
+            ->each(function (User $user) use ($activities): void {
+                $activities->push([
+                    'title' => $user->updated_at->gt($user->created_at) ? 'Akun diperbarui' : 'Akun ditambahkan',
+                    'detail' => $user->name,
+                    'date' => $user->updated_at->toIso8601String(),
+                    'timestamp' => $user->updated_at->timestamp,
+                ]);
+            });
+
+        Rombel::query()->latest('updated_at')->limit(5)->get(['name', 'created_at', 'updated_at'])
+            ->each(function (Rombel $rombel) use ($activities): void {
+                $activities->push([
+                    'title' => $rombel->updated_at->gt($rombel->created_at) ? 'Rombel diperbarui' : 'Rombel ditambahkan',
+                    'detail' => $rombel->name,
+                    'date' => $rombel->updated_at->toIso8601String(),
+                    'timestamp' => $rombel->updated_at->timestamp,
+                ]);
+            });
+
+        TeachingAssignment::query()->with(['subject:id,name', 'teacher:id,name'])
+            ->latest('updated_at')->limit(5)->get(['id', 'subject_id', 'teacher_id', 'created_at', 'updated_at'])
+            ->each(function (TeachingAssignment $assignment) use ($activities): void {
+                $activities->push([
+                    'title' => $assignment->updated_at->gt($assignment->created_at) ? 'Plotting guru diperbarui' : 'Guru ditugaskan',
+                    'detail' => trim(($assignment->teacher?->name ?? 'Guru').' • '.($assignment->subject?->name ?? 'Mapel')),
+                    'date' => $assignment->updated_at->toIso8601String(),
+                    'timestamp' => $assignment->updated_at->timestamp,
+                ]);
+            });
+
+        return $activities->sortByDesc('timestamp')->take(6)->values()->all();
     }
 
     private function resolveContextUser(?User $viewer, string $roleKey, ?int $userId): ?User

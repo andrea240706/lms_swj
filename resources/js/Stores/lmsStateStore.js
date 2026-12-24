@@ -71,6 +71,7 @@ const roomsList = ref([...masterRuanganList]);
 const jadwalList = ref([...initialJadwalMingguan]);
 const plottingWaliList = ref([...initialPlottingWali]);
 const plottingGuruList = ref([...initialPlottingGuruMapel]);
+const recentActivities = ref([]);
 
 // 3. DATA SISWA & PERWALIAN (Wali Kelas <-> Siswa <-> Kepsek)
 const waliKelasStudents = ref(JSON.parse(JSON.stringify(daftarSiswaPerwalian)));
@@ -201,6 +202,7 @@ const initializeLmsData = (lmsData) => {
     jadwalList.value = [...result.admin.schedules];
     plottingWaliList.value = [...result.admin.plottingWali];
     plottingGuruList.value = [...result.admin.plottingGuru];
+    recentActivities.value = [...(lmsData.recent_activities || [])];
 
     waliKelasStudents.value = JSON.parse(JSON.stringify(result.wali.students));
     teacherList.value = [...result.kepsek.teachers];
@@ -229,6 +231,7 @@ export const useLmsStore = () => {
         jadwalList,
         plottingWaliList,
         plottingGuruList,
+        recentActivities,
 
         // Wali Kelas & Presensi
         waliKelasStudents,
