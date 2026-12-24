@@ -22,7 +22,7 @@ class StoreUserRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'username' => ['nullable', 'string', 'max:255', 'unique:users,username'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'role' => ['required', Rule::in(['siswa', 'guru', 'wali', 'wali_kelas', 'kepsek', 'admin'])],
+            'role' => ['required', Rule::in(['siswa', 'guru', 'kepsek', 'admin'])],
             'password' => ['nullable', 'string', 'min:6'],
             'is_active' => ['sometimes', 'boolean'],
             'rombel_id' => ['nullable', 'integer', 'exists:rombels,id'],

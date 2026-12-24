@@ -178,6 +178,23 @@ class AdminLmsCrudTest extends TestCase
         ]);
     }
 
+    public function test_admin_cannot_create_a_separate_homeroom_teacher_role(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->post(route('admin.users.store'), [
+                'name' => 'Guru Wali',
+                'username' => 'guru-wali-1',
+                'email' => 'guru-wali@example.com',
+                'role' => 'wali',
+                'is_active' => true,
+            ])
+            ->assertSessionHasErrors('role');
+
+        $this->assertDatabaseMissing('users', ['email' => 'guru-wali@example.com']);
+    }
+
     public function test_admin_can_assign_teacher_rombel_and_schedule_using_ids(): void
     {
         $admin = User::factory()->admin()->create();

@@ -17,7 +17,7 @@ class AttendanceController extends Controller
         $user = $request->user();
         $rombel = Rombel::query()->findOrFail($data['rombel_id']);
 
-        if ($user && $user->role !== 'admin') {
+        if ($user && ! $user->isAdmin()) {
             abort_unless($rombel->homeroom_teacher_id === $user->id, 403, 'Anda bukan wali kelas rombel ini.');
         }
 

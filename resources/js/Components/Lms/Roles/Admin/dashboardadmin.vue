@@ -19,10 +19,13 @@ const {
 } = useLmsStore();
 
 const totalSiswa = computed(() => userList.value.filter((user) => user.role === 'siswa').length);
-const totalGuru = computed(() => userList.value.filter((user) => ['guru', 'wali'].includes(user.role)).length);
+const totalGuru = computed(() => userList.value.filter((user) => user.role === 'guru').length);
 const filteredRombelList = computed(() => {
     return masterRombelList.value.filter((rombel) => rombel.academicYearId === selectedAcademicYearId.value);
 });
+const totalWaliKelasTerplot = computed(() => new Set(
+    filteredRombelList.value.map((rombel) => rombel.homeroomTeacherId).filter(Boolean)
+).size);
 const filteredJadwal = computed(() => {
     return jadwalMingguan.value.filter((jadwal) => jadwal.academicYearId === selectedAcademicYearId.value);
 });
@@ -38,7 +41,6 @@ const accountsByRole = computed(() => {
     const roles = [
         ['siswa', 'Siswa'],
         ['guru', 'Guru'],
-        ['wali', 'Wali Kelas'],
         ['kepsek', 'Kepala Sekolah'],
         ['admin', 'Admin'],
     ];
@@ -128,7 +130,7 @@ const formatActivityDate = (date) => {
                 </div>
                 <div class="mt-2">
                     <div class="text-2xl font-black text-charcoal">{{ totalGuru }} Guru</div>
-                    <div class="text-[11px] font-medium text-subtext mt-0.5">{{ userList.filter(u => u.role === 'wali').length }} Wali Kelas Terplot</div>
+                    <div class="text-[11px] font-medium text-subtext mt-0.5">{{ totalWaliKelasTerplot }} guru ditetapkan sebagai wali kelas</div>
                 </div>
             </div>
 

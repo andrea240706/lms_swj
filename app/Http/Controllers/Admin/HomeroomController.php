@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\Concerns\ResolvesLmsEntities;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateHomeroomRequest;
 use App\Models\Rombel;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
 
@@ -29,6 +30,12 @@ class HomeroomController extends Controller
 
         $teacherId = $data['homeroom_teacher_id']
             ?? $this->userIdByName($data['waliName'] ?? null);
+
+        if ($teacherId !== null && ! User::query()->find($teacherId)?->isTeacher()) {
+            throw ValidationException::withMessages([
+                'homeroom_teacher_id' => 'Wali kelas harus dipilih dari akun guru.',
+            ]);
+        }
 
         $rombel->update([
             'homeroom_teacher_id' => $teacherId,

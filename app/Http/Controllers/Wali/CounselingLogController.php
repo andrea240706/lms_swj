@@ -46,7 +46,7 @@ class CounselingLogController extends Controller
      */
     private function authorizeStudent(?User $user, array $data): void
     {
-        if (! $user || $user->role === 'admin') {
+        if (! $user || $user->isAdmin()) {
             return;
         }
 

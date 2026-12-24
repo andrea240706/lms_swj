@@ -57,8 +57,8 @@ const roleLabel = (roleKey) => {
         student: 'siswa',
         guru: 'guru',
         teacher: 'guru',
-        wali_kelas: 'wali',
-        wali: 'wali',
+        wali_kelas: 'guru',
+        wali: 'guru',
         kepsek: 'kepsek',
         principal: 'kepsek',
         admin: 'admin',
@@ -243,6 +243,7 @@ const mapRombels = (rombels) => {
         terisi: rombel.students_count,
         ruang: rombel.room || '-',
         wali: rombel.homeroom_teacher || '-',
+        homeroomTeacherId: rombel.homeroom_teacher_id ?? null,
         academicYearId: rombel.academic_year_id ?? null,
         tahunAjaran: rombel.academic_year || '-',
     }));
@@ -358,7 +359,7 @@ const buildAdminStats = (users, rombels, subjects, schedules, activeYear) => {
     return {
         totalSiswa: users.filter((user) => roleLabel(user.role_key) === 'siswa').length,
         totalGuru: users.filter((user) => roleLabel(user.role_key) === 'guru').length,
-        totalWaliKelas: users.filter((user) => roleLabel(user.role_key) === 'wali').length,
+        totalWaliKelas: rombels.filter((rombel) => rombel.homeroomTeacherId !== null).length,
         totalRombel: rombels.length,
         totalMapel: subjects.length,
         jadwalTerverifikasi: schedules.length,
@@ -371,7 +372,9 @@ const buildAdminStats = (users, rombels, subjects, schedules, activeYear) => {
 
 const resolveWaliContext = (data) => {
     const contextUser = data.context_user;
-    const waliUser = contextUser && contextUser.role_key === 'wali_kelas' ? contextUser : null;
+    const waliUser = contextUser && data.rombels.some((item) => item.homeroom_teacher_id === contextUser.id)
+        ? contextUser
+        : null;
 
     let rombel = null;
     if (waliUser) {
@@ -380,7 +383,7 @@ const resolveWaliContext = (data) => {
         );
     }
 
-    if (!rombel) {
+    if (!rombel && data.meta?.role !== 'wali_kelas') {
         rombel = data.rombels.find((item) => item.homeroom_teacher_id) || data.rombels[0] || null;
     }
 

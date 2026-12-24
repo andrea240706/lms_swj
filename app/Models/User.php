@@ -37,7 +37,7 @@ class User extends Authenticatable implements FilamentUser
 
     public function isTeacher(): bool
     {
-        return in_array($this->role, ['teacher', 'guru']);
+        return in_array($this->role, ['teacher', 'guru', 'wali', 'wali_kelas']);
     }
 
     public function isStudent(): bool
@@ -47,7 +47,7 @@ class User extends Authenticatable implements FilamentUser
 
     public function isHomeroomTeacher(): bool
     {
-        return in_array($this->role, ['wali_kelas', 'wali']);
+        return $this->homeroomRombels()->exists();
     }
 
     public function isPrincipal(): bool
@@ -75,7 +75,7 @@ class User extends Authenticatable implements FilamentUser
             'admin' => 'admin',
             'student', 'siswa' => 'siswa',
             'teacher', 'guru' => 'guru',
-            'wali', 'wali_kelas' => 'wali_kelas',
+            'wali', 'wali_kelas' => 'guru',
             'kepsek', 'principal' => 'kepsek',
             default => throw new \UnexpectedValueException("Unsupported user role [{$this->role}]."),
         };

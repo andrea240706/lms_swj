@@ -109,22 +109,28 @@ class DashboardDataService
             }
         }
 
-        if ($viewer !== null && $viewer->getRoleKey() === $roleKey) {
+        if ($viewer !== null && (
+            $viewer->getRoleKey() === $roleKey
+            || ($roleKey === 'wali_kelas' && $viewer->isTeacher() && $viewer->homeroomRombels()->exists())
+        )) {
             return $viewer;
         }
 
         $roleMap = [
             'siswa' => ['student', 'siswa'],
-            'guru' => ['teacher', 'guru'],
-            'wali_kelas' => ['wali', 'wali_kelas'],
+            'guru' => ['teacher', 'guru', 'wali', 'wali_kelas'],
+            'wali_kelas' => ['wali', 'wali_kelas', 'teacher', 'guru'],
             'kepsek' => ['kepsek', 'principal'],
             'admin' => ['admin'],
         ];
 
-        return User::query()
-            ->whereIn('role', $roleMap[$roleKey] ?? [$roleKey])
-            ->orderBy('id')
-            ->first();
+        $query = User::query()->whereIn('role', $roleMap[$roleKey] ?? [$roleKey]);
+
+        if ($roleKey === 'wali_kelas') {
+            $query->whereHas('homeroomRombels');
+        }
+
+        return $query->orderBy('id')->first();
     }
 
     /**

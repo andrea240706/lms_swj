@@ -24,8 +24,6 @@ class UserController extends Controller
         $rombelId = $data['rombel_id'] ?? null;
         $data = array_diff_key($data, array_flip([...$profileKeys, 'rombel_id']));
 
-        $data['role'] = $data['role'] === 'wali' ? 'wali_kelas' : $data['role'];
-
         if ($data['role'] === 'siswa') {
             $this->ensureRombelCapacity(null, $rombelId);
         }
@@ -58,8 +56,6 @@ class UserController extends Controller
         $rombelId = $data['rombel_id'] ?? null;
         $hasRombelId = $request->has('rombel_id');
         $data = array_diff_key($data, array_flip([...$profileKeys, 'rombel_id']));
-
-        $data['role'] = $data['role'] === 'wali' ? 'wali_kelas' : $data['role'];
 
         if ($data['role'] === 'siswa' && $hasRombelId) {
             $this->ensureRombelCapacity($user, $rombelId);

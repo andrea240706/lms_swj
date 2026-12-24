@@ -8,7 +8,7 @@ import AdminEmptyState from './AdminEmptyState.vue';
 const emit = defineEmits(['showToast']);
 
 const { usersList: userList, rombelList: masterRombelList, selectedAcademicYearId } = useLmsStore();
-const userRoleFilter = ref('semua'); // 'semua' | 'siswa' | 'guru' | 'wali' | 'kepsek'
+const userRoleFilter = ref('semua'); // 'semua' | 'siswa' | 'guru' | 'kepsek'
 const userSearchQuery = ref('');
 
 const availableRombels = computed(() => {
@@ -59,10 +59,6 @@ const openAddUserModal = (defaultRole = 'siswa') => {
         rombel:
             defaultRole === 'siswa'
                 ? availableRombels.value[0]?.name || ''
-                : defaultRole === 'wali'
-                ? availableRombels.value[0]?.name
-                    ? 'Wali Kelas ' + availableRombels.value[0].name
-                    : 'Wali Kelas'
                 : defaultRole === 'kepsek'
                 ? 'Kepala Sekolah SMK SWJ'
                 : 'Guru Pengampu',
@@ -183,14 +179,6 @@ const handleToggleLockUser = (user) => {
                 </button>
                 <button
                     type="button"
-                    @click="userRoleFilter = 'wali'"
-                    class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer"
-                    :class="userRoleFilter === 'wali' ? 'bg-white text-charcoal shadow-xs' : 'text-subtext hover:text-charcoal'"
-                >
-                    Wali Kelas ({{ userList.filter(u => u.role === 'wali').length }})
-                </button>
-                <button
-                    type="button"
                     @click="userRoleFilter = 'kepsek'"
                     class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer"
                     :class="userRoleFilter === 'kepsek' ? 'bg-white text-charcoal shadow-xs' : 'text-subtext hover:text-charcoal'"
@@ -222,7 +210,7 @@ const handleToggleLockUser = (user) => {
             v-if="filteredUsers.length === 0"
             :title="userList.length === 0 ? 'Belum ada Akun Pengguna' : 'Tidak ada pengguna yang cocok'"
             :description="userList.length === 0
-                ? 'Tambahkan akun guru, siswa, wali kelas, atau kepala sekolah untuk mulai menggunakan LMS.'
+                ? 'Tambahkan akun guru, siswa, atau kepala sekolah untuk mulai menggunakan LMS.'
                 : 'Coba ubah filter peran atau kata kunci pencarian.'"
             icon="user"
             :action-label="userList.length === 0 ? '+ Pengguna' : ''"
@@ -253,7 +241,7 @@ const handleToggleLockUser = (user) => {
                                 class="text-[9px] font-black px-2 py-0.5 rounded-full uppercase"
                                 :class="u.role === 'siswa' ? 'bg-sky-light text-sky-dark' : u.role === 'guru' ? 'bg-sage-light text-sage-dark' : u.role === 'kepsek' ? 'bg-amberpastel-light text-amberpastel-dark' : 'bg-lavender-light text-lavender-dark'"
                             >
-                                {{ u.role === 'wali' ? 'Wali Kelas' : u.role === 'kepsek' ? 'Kepala Sekolah' : u.role }}
+                                {{ u.role === 'kepsek' ? 'Kepala Sekolah' : u.role }}
                             </span>
                         </div>
                         <div class="text-[11px] text-subtext truncate mt-0.5">
@@ -350,8 +338,7 @@ const handleToggleLockUser = (user) => {
                                     class="w-full bg-canvas border border-[#ECEAE4] rounded-2xl px-3 py-2.5 text-xs text-charcoal focus:outline-none focus:border-charcoal/40 font-bold"
                                 >
                                     <option value="siswa">Siswa (Peserta Didik)</option>
-                                    <option value="guru">Guru (Pengampu Mapel)</option>
-                                    <option value="wali">Guru Wali Kelas</option>
+                                    <option value="guru">Guru</option>
                                     <option value="kepsek">Kepala Sekolah</option>
                                 </select>
                             </div>
@@ -407,7 +394,7 @@ const handleToggleLockUser = (user) => {
                         <!-- Rombel / Penugasan -->
                         <div>
                             <label class="block font-extrabold text-charcoal mb-1">
-                                {{ userForm.role === 'siswa' ? 'Rombel Kelas' : userForm.role === 'wali' ? 'Wali Rombel' : 'Penugasan / Jabatan' }}
+                                {{ userForm.role === 'siswa' ? 'Rombel Kelas' : 'Penugasan / Jabatan' }}
                             </label>
                             <select
                                 v-if="userForm.role === 'siswa'"
@@ -423,7 +410,7 @@ const handleToggleLockUser = (user) => {
                                 v-else
                                 v-model="userForm.rombel"
                                 type="text"
-                                :placeholder="userForm.role === 'wali' ? 'Wali Kelas X TBSM A' : userForm.role === 'kepsek' ? 'Kepala Sekolah SMK SWJ' : 'Guru Produktif TBSM'"
+                                :placeholder="userForm.role === 'kepsek' ? 'Kepala Sekolah SMK SWJ' : 'Guru Produktif TBSM'"
                                 class="w-full bg-canvas border border-[#ECEAE4] rounded-2xl px-4 py-2.5 text-xs text-charcoal focus:outline-none focus:border-charcoal/40 font-bold"
                             />
                             <p v-if="userForm.role === 'siswa' && availableRombels.length === 0" class="mt-1 text-[11px] font-bold text-amberpastel-dark">

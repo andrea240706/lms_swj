@@ -147,7 +147,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])
         Route::patch('/wali-kelas', [AdminHomeroomController::class, 'update'])->name('homeroom.update');
     });
 
-Route::middleware(['auth', 'verified', 'role:wali_kelas,wali,admin'])
+Route::middleware(['auth', 'verified', 'role:guru,teacher,wali_kelas,wali,admin'])
     ->prefix('wali')
     ->name('wali.')
     ->group(function () {

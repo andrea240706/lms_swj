@@ -128,7 +128,7 @@ class LmsActionTest extends TestCase
      */
     private function homeroomContext(): array
     {
-        $wali = User::factory()->create(['role' => 'wali_kelas']);
+        $wali = User::factory()->create(['role' => 'guru']);
         $rombel = Rombel::factory()->create([
             'academic_year_id' => AcademicYear::factory()->create([
                 'year' => '2026/2027',
