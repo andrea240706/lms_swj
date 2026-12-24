@@ -27,7 +27,7 @@ class TeachingAssignmentController extends Controller
         $subject = $this->resolveSubject($data);
         $academicYearId = $data['academic_year_id'] ?? $this->activeAcademicYearId();
 
-        $rombels = $this->resolveRombels($data);
+        $rombels = $this->resolveRombels($data, $academicYearId);
 
         if ($teacherId === null || $subject === null || $academicYearId === null || $rombels->isEmpty()) {
             throw ValidationException::withMessages([
@@ -59,13 +59,14 @@ class TeachingAssignmentController extends Controller
     {
         $data = $this->payload($request);
 
+        $academicYearId = $data['academic_year_id'] ?? $teachingAssignment->academic_year_id;
         $teacherId = $data['teacher_id']
             ?? $this->userIdByName($data['guruName'] ?? $data['teacher_name'] ?? null)
             ?? $teachingAssignment->teacher_id;
         $subject = $this->resolveSubject($data) ?? $teachingAssignment->subject;
         $rombel = isset($data['rombel_id'])
             ? Rombel::query()->find($data['rombel_id'])
-            : ($this->rombelByName($data['rombel'] ?? null) ?? $teachingAssignment->rombel);
+            : ($this->rombelByName($data['rombel'] ?? null, $academicYearId) ?? $teachingAssignment->rombel);
 
         if ($rombel === null || $subject === null) {
             throw ValidationException::withMessages([
@@ -74,7 +75,7 @@ class TeachingAssignmentController extends Controller
         }
 
         $teachingAssignment->update([
-            'academic_year_id' => $data['academic_year_id'] ?? $teachingAssignment->academic_year_id,
+            'academic_year_id' => $academicYearId,
             'rombel_id' => $rombel->id,
             'subject_id' => $subject->id,
             'teacher_id' => $teacherId,
@@ -120,7 +121,7 @@ class TeachingAssignmentController extends Controller
      * @param  array<string, mixed>  $data
      * @return Collection<int, Rombel>
      */
-    private function resolveRombels(array $data): Collection
+    private function resolveRombels(array $data, ?int $academicYearId = null): Collection
     {
         if (! empty($data['rombel_id'])) {
             $rombel = Rombel::query()->find($data['rombel_id']);
@@ -131,7 +132,7 @@ class TeachingAssignmentController extends Controller
         $names = $data['rombelList'] ?? array_filter([$data['rombel'] ?? null]);
 
         return collect($names)
-            ->map(fn (string $name) => $this->rombelByName($name))
+            ->map(fn (string $name) => $this->rombelByName($name, $academicYearId))
             ->filter()
             ->values();
     }

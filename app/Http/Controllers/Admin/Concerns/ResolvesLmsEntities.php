@@ -79,12 +79,15 @@ trait ResolvesLmsEntities
         return Subject::query()->where('name', $name)->first();
     }
 
-    protected function rombelByName(?string $name): ?Rombel
+    protected function rombelByName(?string $name, ?int $academicYearId = null): ?Rombel
     {
         if ($name === null || trim($name) === '') {
             return null;
         }
 
-        return Rombel::query()->where('name', $name)->first();
+        return Rombel::query()
+            ->where('name', $name)
+            ->when($academicYearId !== null, fn ($query) => $query->where('academic_year_id', $academicYearId))
+            ->first();
     }
 }

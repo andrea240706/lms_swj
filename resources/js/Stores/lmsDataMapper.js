@@ -243,6 +243,8 @@ const mapRombels = (rombels) => {
         terisi: rombel.students_count,
         ruang: rombel.room || '-',
         wali: rombel.homeroom_teacher || '-',
+        academicYearId: rombel.academic_year_id ?? null,
+        tahunAjaran: rombel.academic_year || '-',
     }));
 };
 
@@ -284,28 +286,30 @@ const mapRooms = (rombels, assignments, schedules) => {
 };
 
 const mapPlottingWali = (rombels) => {
-    return rombels
-        .filter((rombel) => rombel.homeroom_teacher_id)
-        .map((rombel) => ({
-            id: rombel.id,
-            rombel: rombel.name,
-            jurusan: rombel.department || '-',
-            tingkat: `Kelas ${rombel.grade_level}`,
-            waliName: rombel.homeroom_teacher || '-',
-            nip: rombel.homeroom_teacher_username || '-',
-            siswaCount: rombel.students_count,
-            ruang: rombel.room || '-',
-            status: 'Terplot',
-        }));
+    return rombels.map((rombel) => ({
+        id: rombel.id,
+        rombel: rombel.name,
+        jurusan: rombel.department || '-',
+        tingkat: `Kelas ${rombel.grade_level}`,
+        waliName: rombel.homeroom_teacher || 'Belum Terplot',
+        nip: rombel.homeroom_teacher_username || '-',
+        siswaCount: rombel.students_count,
+        ruang: rombel.room || '-',
+        status: rombel.homeroom_teacher_id ? 'Terplot' : 'Belum Terplot',
+        academicYearId: rombel.academic_year_id ?? null,
+        tahunAjaran: rombel.academic_year || '-',
+    }));
 };
 
 const mapPlottingGuru = (assignments) => {
     const grouped = assignments.reduce((acc, assignment) => {
-        const key = assignment.teacher_id;
+        const key = `${assignment.teacher_id}:${assignment.academic_year_id ?? 'none'}`;
         acc[key] = acc[key] || {
-            id: assignment.teacher_id,
+            id: key,
             guruName: assignment.teacher || '-',
             nip: assignment.teacher_username || '-',
+            academicYearId: assignment.academic_year_id ?? null,
+            tahunAjaran: assignment.academic_year || '-',
             mapelSet: new Set(),
             rombelSet: new Set(),
             totalJam: 0,
@@ -324,6 +328,8 @@ const mapPlottingGuru = (assignments) => {
         id: item.id,
         guruName: item.guruName,
         nip: item.nip,
+        academicYearId: item.academicYearId,
+        tahunAjaran: item.tahunAjaran,
         mapel: Array.from(item.mapelSet).filter(Boolean).join(', '),
         rombelList: Array.from(item.rombelSet).filter(Boolean),
         totalJam: item.totalJam,
@@ -334,6 +340,8 @@ const mapPlottingGuru = (assignments) => {
 const mapSchedules = (schedules) => {
     return schedules.map((schedule) => ({
         id: schedule.id,
+        academicYearId: schedule.academic_year_id ?? null,
+        teachingAssignmentId: schedule.teaching_assignment_id ?? null,
         ta: schedule.academic_year || '-',
         hari: schedule.day,
         jamKe: schedule.time_slot,
@@ -883,6 +891,7 @@ export const applyLmsData = (payload) => {
         admin: {
             stats: adminData.adminStats,
             users: adminData.initialUsersList,
+            academicYears: adminData.masterTahunAjaran,
             rombels: adminData.masterRombel,
             subjects: adminData.masterMapel,
             schedules: adminData.initialJadwalMingguan,

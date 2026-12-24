@@ -1,8 +1,8 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import LmsIcon from '@/Components/Lms/LmsIcon.vue';
+import { useLmsStore } from '@/Stores/lmsStateStore';
 import {
-    adminStats,
     initialJadwalMingguan,
     initialUsersList,
     masterRombel,
@@ -10,9 +10,20 @@ import {
 
 const emit = defineEmits(['selectTab', 'showToast']);
 
+const { selectedAcademicYearId, selectedAcademicYearLabel } = useLmsStore();
+
 const userList = ref(JSON.parse(JSON.stringify(initialUsersList)));
 const masterRombelList = ref(JSON.parse(JSON.stringify(masterRombel)));
 const jadwalMingguan = ref(JSON.parse(JSON.stringify(initialJadwalMingguan)));
+
+const totalSiswa = computed(() => userList.value.filter((user) => user.role === 'siswa').length);
+const totalGuru = computed(() => userList.value.filter((user) => ['guru', 'wali'].includes(user.role)).length);
+const filteredRombelList = computed(() => {
+    return masterRombelList.value.filter((rombel) => rombel.academicYearId === selectedAcademicYearId.value);
+});
+const filteredJadwal = computed(() => {
+    return jadwalMingguan.value.filter((jadwal) => jadwal.academicYearId === selectedAcademicYearId.value);
+});
 </script>
 
 <template>
@@ -24,7 +35,7 @@ const jadwalMingguan = ref(JSON.parse(JSON.stringify(initialJadwalMingguan)));
                     Pusat Operasional Akademik
                 </h2>
                 <p class="text-xs sm:text-[13px] text-charcoal/80 mt-1.5 max-w-xl leading-relaxed">
-                    Tahun Ajaran {{ adminStats.tahunAjaranAktif }} • Pengelolaan 1.240 Siswa, 68 Tenaga Pendidik, &amp; 42 Rombel
+                    Tahun Ajaran {{ selectedAcademicYearLabel }} • Pengelolaan {{ totalSiswa }} Siswa, {{ totalGuru }} Tenaga Pendidik, &amp; {{ filteredRombelList.length }} Rombel
                 </p>
             </div>
         </div>
@@ -43,8 +54,8 @@ const jadwalMingguan = ref(JSON.parse(JSON.stringify(initialJadwalMingguan)));
                     </span>
                 </div>
                 <div class="mt-2">
-                    <div class="text-2xl font-black text-charcoal">{{ userList.filter(u => u.role === 'siswa').length }} Akun</div>
-                    <div class="text-[11px] font-medium text-subtext mt-0.5">{{ masterRombelList.length }} Rombel Aktif</div>
+                    <div class="text-2xl font-black text-charcoal">{{ totalSiswa }} Akun</div>
+                    <div class="text-[11px] font-medium text-subtext mt-0.5">{{ filteredRombelList.length }} Rombel Aktif</div>
                 </div>
             </div>
 
@@ -60,7 +71,7 @@ const jadwalMingguan = ref(JSON.parse(JSON.stringify(initialJadwalMingguan)));
                     </span>
                 </div>
                 <div class="mt-2">
-                    <div class="text-2xl font-black text-charcoal">{{ userList.filter(u => u.role === 'guru' || u.role === 'wali').length }} Guru</div>
+                    <div class="text-2xl font-black text-charcoal">{{ totalGuru }} Guru</div>
                     <div class="text-[11px] font-medium text-subtext mt-0.5">{{ userList.filter(u => u.role === 'wali').length }} Wali Kelas Terplot</div>
                 </div>
             </div>
@@ -77,8 +88,8 @@ const jadwalMingguan = ref(JSON.parse(JSON.stringify(initialJadwalMingguan)));
                     </span>
                 </div>
                 <div class="mt-2">
-                    <div class="text-2xl font-black text-charcoal">{{ jadwalMingguan.length }} Sesi</div>
-                    <div class="text-[11px] font-medium text-subtext mt-0.5">100% Terdistribusi Valid</div>
+                    <div class="text-2xl font-black text-charcoal">{{ filteredJadwal.length }} Sesi</div>
+                    <div class="text-[11px] font-medium text-subtext mt-0.5">Tahun Ajaran {{ selectedAcademicYearLabel }}</div>
                 </div>
             </div>
 
@@ -115,7 +126,7 @@ const jadwalMingguan = ref(JSON.parse(JSON.stringify(initialJadwalMingguan)));
                         <span class="w-2 h-2 rounded-full bg-[#2E7D32] mt-1.5 shrink-0"></span>
                         <div>
                             <div class="font-extrabold text-charcoal">Sinkronisasi Dapodik Berhasil</div>
-                            <div class="text-[10px] text-subtext">Hari ini, 06:30 WIB • 1.240 data siswa diverifikasi</div>
+                            <div class="text-[10px] text-subtext">Hari ini, 06:30 WIB • {{ totalSiswa }} data siswa diverifikasi</div>
                         </div>
                     </div>
                     <div class="flex items-start gap-2.5 pb-2.5 border-b border-[#F2F0EC]">

@@ -33,6 +33,27 @@ const toggleMaintenanceMode = (override = null) => {
 };
 
 // 2. DATA MASTER AKADEMIK (Admin -> Guru, Siswa, Wali, Kepsek)
+const academicYears = ref([...masterTahunAjaran]);
+const selectedAcademicYearId = ref(null);
+
+const selectedAcademicYear = computed(() => {
+    return academicYears.value.find((year) => year.id === selectedAcademicYearId.value) || null;
+});
+
+const selectedAcademicYearLabel = computed(() => {
+    if (!selectedAcademicYear.value) {
+        return '-';
+    }
+
+    return `${selectedAcademicYear.value.tahun} • ${selectedAcademicYear.value.semester}`;
+});
+
+const setSelectedAcademicYear = (id) => {
+    if (academicYears.value.some((year) => year.id === id)) {
+        selectedAcademicYearId.value = id;
+    }
+};
+
 const usersList = ref([...initialUsersList]);
 const rombelList = ref([...masterRombel]);
 const mapelList = ref([...masterMapel]);
@@ -146,6 +167,15 @@ const initializeLmsData = (lmsData) => {
 
     const result = applyLmsData(lmsData);
 
+    academicYears.value = [...(result.admin.academicYears || masterTahunAjaran)];
+
+    const activeYear = academicYears.value.find((year) => year.status === 'Aktif') || academicYears.value[0];
+    const selectionIsValid = academicYears.value.some((year) => year.id === selectedAcademicYearId.value);
+
+    if (!selectionIsValid) {
+        selectedAcademicYearId.value = activeYear?.id ?? null;
+    }
+
     usersList.value = [...result.admin.users];
     rombelList.value = [...result.admin.rombels];
     mapelList.value = [...result.admin.subjects];
@@ -170,6 +200,11 @@ export const useLmsStore = () => {
         toggleMaintenanceMode,
 
         // Data Master
+        academicYears,
+        selectedAcademicYearId,
+        selectedAcademicYear,
+        selectedAcademicYearLabel,
+        setSelectedAcademicYear,
         usersList,
         rombelList,
         mapelList,

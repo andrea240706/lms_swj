@@ -2,13 +2,31 @@
 import { computed, ref } from 'vue';
 import { router } from '@inertiajs/vue3';
 import LmsIcon from '@/Components/Lms/LmsIcon.vue';
-import { masterGuruList, masterJurusan } from './adminData';
+import { useLmsStore } from '@/Stores/lmsStateStore';
+import { masterGuruList, masterJurusan, masterRombel } from './adminData';
 
 const emit = defineEmits(['showToast']);
 
+const { selectedAcademicYearId, selectedAcademicYearLabel } = useLmsStore();
+
 const masterJurusanList = ref(JSON.parse(JSON.stringify(masterJurusan)));
+const masterRombelList = ref(JSON.parse(JSON.stringify(masterRombel)));
 
 const allGuruList = computed(() => masterGuruList);
+const filteredJurusanList = computed(() => {
+    return masterJurusanList.value.map((jurusan) => {
+        const rombels = masterRombelList.value.filter(
+            (rombel) =>
+                rombel.academicYearId === selectedAcademicYearId.value && rombel.jurusan === jurusan.code
+        );
+
+        return {
+            ...jurusan,
+            rombelCount: rombels.length,
+            siswaCount: rombels.reduce((total, rombel) => total + (rombel.terisi || 0), 0),
+        };
+    });
+});
 
 const isModalOpen = ref(false);
 const isEditing = ref(false);
@@ -88,6 +106,9 @@ const deleteJurusan = (code) => {
             <div>
                 <h3 class="text-sm font-extrabold text-charcoal">Data Master: Kompetensi Keahlian (Jurusan)</h3>
                 <p class="text-xs text-subtext mt-0.5">Kelola program keahlian kejuruan, jenjang tingkat, dan kepala bengkel / laboratorium.</p>
+                <p class="text-[11px] font-bold text-sky-dark mt-1">
+                    Statistik Rombel &amp; Siswa: {{ selectedAcademicYearLabel }}
+                </p>
             </div>
 
             <button
@@ -102,7 +123,7 @@ const deleteJurusan = (code) => {
         <!-- Grid Cards -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div
-                v-for="j in masterJurusanList"
+                v-for="j in filteredJurusanList"
                 :key="j.code"
                 class="bg-white rounded-[26px] p-5 border border-[#ECEAE4] soft-shadow flex flex-col justify-between hover:border-charcoal/30 transition-all"
             >

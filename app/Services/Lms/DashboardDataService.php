@@ -291,6 +291,7 @@ class DashboardDataService
             ->map(fn (Schedule $schedule): array => [
                 'id' => $schedule->id,
                 'teaching_assignment_id' => $schedule->teaching_assignment_id,
+                'academic_year_id' => $schedule->teachingAssignment?->academic_year_id,
                 'day' => $schedule->day,
                 'time_slot' => $schedule->time_slot,
                 'start_time' => $schedule->start_time,

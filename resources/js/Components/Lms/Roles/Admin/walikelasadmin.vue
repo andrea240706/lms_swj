@@ -2,13 +2,22 @@
 import { computed, ref } from 'vue';
 import { router } from '@inertiajs/vue3';
 import LmsIcon from '@/Components/Lms/LmsIcon.vue';
+import { useLmsStore } from '@/Stores/lmsStateStore';
 import { initialPlottingWali, masterGuruList, masterRuanganList } from './adminData';
 
 const emit = defineEmits(['showToast']);
 
+const { selectedAcademicYearId, selectedAcademicYearLabel } = useLmsStore();
+
 const plottingWali = ref(JSON.parse(JSON.stringify(initialPlottingWali)));
 
 const allGuruList = computed(() => masterGuruList);
+const filteredPlottingWali = computed(() => {
+    return plottingWali.value.filter((wali) => wali.academicYearId === selectedAcademicYearId.value);
+});
+const plottedWaliCount = computed(() => {
+    return filteredPlottingWali.value.filter((wali) => wali.status === 'Terplot').length;
+});
 
 // Modal: Ubah Wali Kelas
 const isWaliModalOpen = ref(false);
@@ -21,11 +30,13 @@ const waliForm = ref({
 });
 
 const openEditWaliModal = (w) => {
+    const hasWali = w.status === 'Terplot';
+
     waliForm.value = {
         id: w.id,
         rombel: w.rombel,
-        waliName: w.waliName,
-        nip: w.nip,
+        waliName: hasWali ? w.waliName : allGuruList.value[0]?.name || '',
+        nip: hasWali ? w.nip : allGuruList.value[0]?.nip || '',
         ruang: w.ruang,
     };
     isWaliModalOpen.value = true;
@@ -57,11 +68,13 @@ const saveWali = () => {
         <div class="hero-lavender rounded-[28px] py-7 px-6 sm:py-8 sm:px-8 soft-shadow relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-4 min-h-[115px]">
             <div>
                 <h3 class="text-[20px] sm:text-[23px] font-black text-charcoal leading-tight">Status Penetapan Pembina Rombel (Wali Kelas)</h3>
-                <p class="text-xs sm:text-[13px] text-charcoal/80 mt-1.5 max-w-xl leading-relaxed">Penetapan guru wali kelas per rombel aktif tahun ajaran berjalan.</p>
+                <p class="text-xs sm:text-[13px] text-charcoal/80 mt-1.5 max-w-xl leading-relaxed">
+                    Penetapan guru wali kelas per rombel pada tahun ajaran {{ selectedAcademicYearLabel }}.
+                </p>
             </div>
             <div class="flex items-center gap-2">
                 <span class="px-3.5 py-1.5 rounded-full bg-white text-charcoal text-xs font-black shadow-2xs">
-                    {{ plottingWali.length }} Rombel Terplot
+                    {{ plottedWaliCount }} / {{ filteredPlottingWali.length }} Rombel Terplot
                 </span>
             </div>
         </div>
@@ -69,7 +82,7 @@ const saveWali = () => {
         <!-- Grid Cards -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
             <div
-                v-for="w in plottingWali"
+                v-for="w in filteredPlottingWali"
                 :key="w.id"
                 class="bg-white rounded-[24px] p-4 border border-[#ECEAE4] soft-shadow flex flex-col justify-between hover:border-charcoal/20 transition-all"
             >

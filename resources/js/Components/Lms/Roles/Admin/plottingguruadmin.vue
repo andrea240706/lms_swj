@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { router } from '@inertiajs/vue3';
 import LmsIcon from '@/Components/Lms/LmsIcon.vue';
+import { useLmsStore } from '@/Stores/lmsStateStore';
 import {
     initialPlottingGuruMapel,
     masterGuruList,
@@ -12,11 +13,19 @@ import {
 
 const emit = defineEmits(['showToast']);
 
+const { selectedAcademicYearId, selectedAcademicYearLabel } = useLmsStore();
+
 const plottingGuruMapel = ref(JSON.parse(JSON.stringify(initialPlottingGuruMapel)));
 const masterMapelList = ref(JSON.parse(JSON.stringify(masterMapel)));
 const masterRombelList = ref(JSON.parse(JSON.stringify(masterRombel)));
 
 const allGuruList = computed(() => masterGuruList);
+const filteredPlottingGuru = computed(() => {
+    return plottingGuruMapel.value.filter((item) => item.academicYearId === selectedAcademicYearId.value);
+});
+const filteredRombelList = computed(() => {
+    return masterRombelList.value.filter((rombel) => rombel.academicYearId === selectedAcademicYearId.value);
+});
 
 // Modal: Tambah Plotting Guru Mapel
 const isGuruMapelModalOpen = ref(false);
@@ -30,13 +39,18 @@ const guruMapelForm = ref({
 });
 
 const openAddGuruMapelModal = () => {
+    if (!filteredRombelList.value.length) {
+        emit('showToast', 'Belum ada rombel pada tahun ajaran terpilih.');
+        return;
+    }
+
     guruMapelForm.value = {
-        guruName: allGuruList.value[0].name,
-        nip: allGuruList.value[0].nip,
-        mapel: masterMapelList.value[0].name,
-        rombelList: [masterRombelList.value[0].name],
+        guruName: allGuruList.value[0]?.name || '',
+        nip: allGuruList.value[0]?.nip || '',
+        mapel: masterMapelList.value[0]?.name || '',
+        rombelList: [filteredRombelList.value[0].name],
         totalJam: 12,
-        ruang: masterRuanganList[0],
+        ruang: masterRuanganList[0] || '-',
     };
     isGuruMapelModalOpen.value = true;
 };
@@ -50,6 +64,7 @@ const saveGuruMapel = () => {
     router.post(
         route('admin.teaching-assignments.store'),
         {
+            academic_year_id: selectedAcademicYearId.value,
             guruName: guruMapelForm.value.guruName,
             nip: guruMapelForm.value.nip,
             mapel: guruMapelForm.value.mapel,
@@ -74,6 +89,7 @@ const saveGuruMapel = () => {
             <div>
                 <h3 class="text-sm font-extrabold text-charcoal">Distribusi Pengampu Mata Pelajaran (Plotting Guru Mapel)</h3>
                 <p class="text-xs text-subtext mt-0.5">Menentukan guru mata pelajaran untuk tiap rombel &amp; total beban jam mengajar mingguan.</p>
+                <p class="text-[11px] font-bold text-sky-dark mt-1">Tahun Ajaran: {{ selectedAcademicYearLabel }}</p>
             </div>
             <button
                 type="button"
@@ -87,7 +103,7 @@ const saveGuruMapel = () => {
         <!-- List Cards -->
         <div class="space-y-3">
             <div
-                v-for="g in plottingGuruMapel"
+                v-for="g in filteredPlottingGuru"
                 :key="g.id"
                 class="bg-white rounded-[24px] p-4 border border-[#ECEAE4] soft-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-charcoal/20 transition-all"
             >
@@ -175,7 +191,7 @@ const saveGuruMapel = () => {
                             <label class="block font-extrabold text-charcoal mb-1">Target Rombel yang Diajar (Pilih minimal 1)</label>
                             <div class="grid grid-cols-2 gap-2 bg-canvas p-2.5 rounded-2xl border border-[#ECEAE4] max-h-36 overflow-y-auto no-scrollbar">
                                 <label
-                                    v-for="r in masterRombelList"
+                                    v-for="r in filteredRombelList"
                                     :key="r.code"
                                     class="flex items-center gap-2 p-1.5 rounded-xl hover:bg-white cursor-pointer"
                                 >

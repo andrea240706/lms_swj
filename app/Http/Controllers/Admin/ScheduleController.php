@@ -88,10 +88,10 @@ class ScheduleController extends Controller
             return TeachingAssignment::query()->findOrFail($data['teaching_assignment_id']);
         }
 
-        $rombel = $this->rombelByName($data['rombel'] ?? null);
+        $academicYearId = $data['academic_year_id'] ?? $this->activeAcademicYearId();
+        $rombel = $this->rombelByName($data['rombel'] ?? null, $academicYearId);
         $subject = $this->subjectByName($data['mapel'] ?? $data['subject'] ?? null);
         $teacherId = $this->userIdByName($data['guru'] ?? $data['teacher'] ?? null);
-        $academicYearId = $this->activeAcademicYearId();
 
         if ($rombel === null || $subject === null || $teacherId === null || $academicYearId === null) {
             throw ValidationException::withMessages([

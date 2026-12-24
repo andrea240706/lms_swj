@@ -1,40 +1,47 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import LmsIcon from '@/Components/Lms/LmsIcon.vue';
+import { useLmsStore } from '@/Stores/lmsStateStore';
 import {
     initialJadwalMingguan,
     masterGuruList,
     masterMapel,
     masterRombel,
     masterRuanganList,
-    masterTahunAjaran,
     slotJamPelajaran,
 } from './adminData';
 
 const emit = defineEmits(['showToast']);
 
-const selectedTahunAjaran = ref(
-    masterTahunAjaran[0] ? `${masterTahunAjaran[0].tahun} • ${masterTahunAjaran[0].semester}` : ''
-);
+const { selectedAcademicYearId, selectedAcademicYearLabel } = useLmsStore();
+
 const jadwalViewMode = ref('rombel'); // 'rombel' | 'guru'
 const selectedHariJadwal = ref('Senin');
-const selectedRombelFilter = ref(masterRombel[0]?.name || 'semua'); // 'semua' | Rombel Name
+const selectedRombelFilter = ref('semua'); // 'semua' | Rombel Name
 const selectedGuruFilter = ref(masterGuruList[0]?.name || '');
 
 const jadwalMingguan = ref(JSON.parse(JSON.stringify(initialJadwalMingguan)));
 const masterRombelList = ref(JSON.parse(JSON.stringify(masterRombel)));
 const masterMapelList = ref(JSON.parse(JSON.stringify(masterMapel)));
-const masterTahunAjaranList = ref(JSON.parse(JSON.stringify(masterTahunAjaran)));
 
 const allGuruList = computed(() => masterGuruList);
+const filteredRombelList = computed(() => {
+    return masterRombelList.value.filter((rombel) => rombel.academicYearId === selectedAcademicYearId.value);
+});
+
+watch(selectedAcademicYearId, () => {
+    if (!filteredRombelList.value.some((rombel) => rombel.name === selectedRombelFilter.value)) {
+        selectedRombelFilter.value = 'semua';
+    }
+});
 
 // Filtered schedules for Rombel view
 const filteredJadwal = computed(() => {
     return jadwalMingguan.value.filter((j) => {
         const matchHari = j.hari === selectedHariJadwal.value;
         const matchRombel = selectedRombelFilter.value === 'semua' || j.rombel === selectedRombelFilter.value;
-        const matchTa = !j.ta || j.ta === selectedTahunAjaran.value;
+        const matchTa = j.academicYearId === selectedAcademicYearId.value;
         return matchHari && matchRombel && matchTa;
     });
 });
@@ -43,7 +50,7 @@ const filteredJadwal = computed(() => {
 const guruTimelineJadwal = computed(() => {
     return jadwalMingguan.value.filter((j) => {
         const matchGuru = j.guru === selectedGuruFilter.value;
-        const matchTa = !j.ta || j.ta === selectedTahunAjaran.value;
+        const matchTa = j.academicYearId === selectedAcademicYearId.value;
         return matchGuru && matchTa;
     });
 });
@@ -62,6 +69,7 @@ const guruTotalJamMinggu = computed(() => {
 const detectConflict = (form, excludeId = null) => {
     for (const item of jadwalMingguan.value) {
         if (excludeId && item.id === excludeId) continue;
+        if (item.academicYearId !== form.academicYearId) continue;
         if (item.hari === form.hari && item.jamKe === form.jamKe) {
             // 1. Bentrok Guru
             if (form.guru && item.guru === form.guru) {
@@ -97,13 +105,15 @@ const isJadwalModalOpen = ref(false);
 const isEditingJadwal = ref(false);
 const jadwalForm = ref({
     id: null,
-    ta: '2026/2027 • Ganjil',
+    academicYearId: null,
+    teachingAssignmentId: null,
+    ta: '-',
     hari: 'Senin',
     jamKe: 'Jam 1 - 3 (07:15 - 09:30)',
-    rombel: 'X TBSM A',
-    mapel: 'Pemeliharaan Mesin Sepeda Motor',
-    guru: 'Hendra Gunawan, S.T',
-    ruang: 'Bengkel TBSM 1',
+    rombel: '',
+    mapel: '',
+    guru: '',
+    ruang: '',
     status: 'Terjadwal',
 });
 
@@ -113,16 +123,23 @@ const currentConflict = computed(() => {
 });
 
 const openAddJadwalModal = (prefillHari = null, prefillRombel = null) => {
+    if (!filteredRombelList.value.length) {
+        emit('showToast', 'Belum ada rombel pada tahun ajaran terpilih.');
+        return;
+    }
+
     isEditingJadwal.value = false;
     jadwalForm.value = {
         id: null,
-        ta: selectedTahunAjaran.value,
+        academicYearId: selectedAcademicYearId.value,
+        teachingAssignmentId: null,
+        ta: selectedAcademicYearLabel.value,
         hari: prefillHari || selectedHariJadwal.value,
         jamKe: slotJamPelajaran[0].label,
-        rombel: prefillRombel || (selectedRombelFilter.value !== 'semua' ? selectedRombelFilter.value : masterRombel[0].name),
-        mapel: masterMapel[0].name,
-        guru: allGuruList.value[0].name,
-        ruang: masterRuanganList[0],
+        rombel: prefillRombel || (selectedRombelFilter.value !== 'semua' ? selectedRombelFilter.value : filteredRombelList.value[0].name),
+        mapel: masterMapel[0]?.name || '',
+        guru: allGuruList.value[0]?.name || '',
+        ruang: masterRuanganList[0] || '-',
         status: 'Terjadwal',
     };
     isJadwalModalOpen.value = true;
@@ -142,6 +159,8 @@ const saveJadwal = () => {
     }
 
     const payload = {
+        academic_year_id: selectedAcademicYearId.value,
+        teaching_assignment_id: jadwalForm.value.teachingAssignmentId || null,
         ta: jadwalForm.value.ta,
         hari: jadwalForm.value.hari,
         jamKe: jadwalForm.value.jamKe,
@@ -182,9 +201,14 @@ const cloneForm = ref({
 });
 
 const openCloneModal = () => {
+    if (!filteredRombelList.value.length) {
+        emit('showToast', 'Belum ada rombel pada tahun ajaran terpilih.');
+        return;
+    }
+
     cloneForm.value = {
-        fromRombel: selectedRombelFilter.value !== 'semua' ? selectedRombelFilter.value : masterRombel[0].name,
-        toRombel: masterRombel[1]?.name || masterRombel[0].name,
+        fromRombel: selectedRombelFilter.value !== 'semua' ? selectedRombelFilter.value : filteredRombelList.value[0].name,
+        toRombel: filteredRombelList.value[1]?.name || filteredRombelList.value[0].name,
         keepGuru: true,
     };
     isCloneModalOpen.value = true;
@@ -196,13 +220,17 @@ const executeCloneJadwal = () => {
         return;
     }
 
-    const sourceJadwals = jadwalMingguan.value.filter((j) => j.rombel === cloneForm.value.fromRombel);
+    const sourceJadwals = jadwalMingguan.value.filter(
+        (j) => j.academicYearId === selectedAcademicYearId.value && j.rombel === cloneForm.value.fromRombel
+    );
     if (sourceJadwals.length === 0) {
         emit('showToast', `Tidak ada jadwal di rombel sumber [${cloneForm.value.fromRombel}] untuk disalin.`);
         return;
     }
 
-    jadwalMingguan.value = jadwalMingguan.value.filter((j) => j.rombel !== cloneForm.value.toRombel);
+    jadwalMingguan.value = jadwalMingguan.value.filter(
+        (j) => !(j.academicYearId === selectedAcademicYearId.value && j.rombel === cloneForm.value.toRombel)
+    );
 
     sourceJadwals.forEach((sj, i) => {
         jadwalMingguan.value.push({
@@ -228,17 +256,10 @@ const executeCloneJadwal = () => {
         <div class="bg-white rounded-[26px] p-4 border border-[#ECEAE4] soft-shadow space-y-3.5">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-[#F2F0EC]">
                 <div class="flex items-center gap-2 flex-wrap">
-                    <!-- Tahun Ajaran Switcher -->
+                    <!-- Tahun Ajaran Aktif -->
                     <div class="flex items-center gap-2 bg-canvas px-3 py-1.5 rounded-2xl border border-[#ECEAE4]">
                         <span class="text-[11px] font-bold text-subtext">Tahun Ajaran:</span>
-                        <select
-                            v-model="selectedTahunAjaran"
-                            class="bg-transparent text-xs font-black text-charcoal focus:outline-none cursor-pointer"
-                        >
-                            <option v-for="ta in masterTahunAjaranList" :key="ta.id" :value="`${ta.tahun} • ${ta.semester}`">
-                                {{ ta.tahun }} • {{ ta.semester }} ({{ ta.status }})
-                            </option>
-                        </select>
+                        <span class="text-xs font-black text-charcoal">{{ selectedAcademicYearLabel }}</span>
                     </div>
 
                     <!-- Dual View Mode: Per Rombel vs Timeline Guru -->
@@ -312,7 +333,7 @@ const executeCloneJadwal = () => {
                             Semua
                         </button>
                         <button
-                            v-for="r in masterRombelList"
+                            v-for="r in filteredRombelList"
                             :key="r.code"
                             type="button"
                             @click="selectedRombelFilter = r.name"
@@ -592,7 +613,7 @@ const executeCloneJadwal = () => {
                                     v-model="jadwalForm.rombel"
                                     class="w-full bg-canvas border border-[#ECEAE4] rounded-2xl px-3 py-2.5 text-xs text-charcoal focus:outline-none focus:border-charcoal/40 font-bold"
                                 >
-                                    <option v-for="r in masterRombelList" :key="r.code" :value="r.name">
+                                    <option v-for="r in filteredRombelList" :key="r.code" :value="r.name">
                                         {{ r.name }} ({{ r.jurusan }})
                                     </option>
                                 </select>
@@ -744,7 +765,7 @@ const executeCloneJadwal = () => {
                                 v-model="cloneForm.fromRombel"
                                 class="w-full bg-canvas border border-[#ECEAE4] rounded-2xl px-3 py-2 text-xs text-charcoal focus:outline-none focus:border-charcoal/40 font-bold"
                             >
-                                <option v-for="r in masterRombelList" :key="r.code" :value="r.name">
+                                <option v-for="r in filteredRombelList" :key="r.code" :value="r.name">
                                     {{ r.name }} ({{ r.jurusan }})
                                 </option>
                             </select>
@@ -756,7 +777,7 @@ const executeCloneJadwal = () => {
                                 v-model="cloneForm.toRombel"
                                 class="w-full bg-canvas border border-[#ECEAE4] rounded-2xl px-3 py-2 text-xs text-charcoal focus:outline-none focus:border-charcoal/40 font-bold"
                             >
-                                <option v-for="r in masterRombelList" :key="r.code" :value="r.name">
+                                <option v-for="r in filteredRombelList" :key="r.code" :value="r.name">
                                     {{ r.name }} ({{ r.jurusan }})
                                 </option>
                             </select>

@@ -96,6 +96,9 @@ onMounted(() => {
 // Interactive features state (Terpusat & Terhubung ke Seluruh Role)
 const {
     initializeLmsData,
+    academicYears,
+    selectedAcademicYearId,
+    setSelectedAcademicYear,
     systemSettings,
     materialsLock,
     assignments,
@@ -106,6 +109,14 @@ const {
 
 // Sinkronkan data database ke seluruh modul data role SEBELUM komponen anak di-setup.
 initializeLmsData(props.lmsData);
+
+watch(
+    () => props.lmsData,
+    (lmsData) => {
+        initializeLmsData(lmsData);
+    },
+    { deep: true }
+);
 
 // Modal / Action Sheet state
 const actionSheet = ref({
@@ -372,6 +383,10 @@ const adminPageTitle = computed(() => {
                         :role="currentRole"
                         :isSidebarCollapsed="isSidebarCollapsed"
                         :title="adminPageTitle"
+                        :academicYears="academicYears"
+                        :selectedAcademicYearId="selectedAcademicYearId"
+                        :showAcademicYearSelector="true"
+                        @update:selectedAcademicYearId="setSelectedAcademicYear"
                         @openMenu="openActionSheet('role_switcher')"
                         @openProfile="openActionSheet('profile', currentRole)"
                         @openSettings="openActionSheet('settings', currentRole)"

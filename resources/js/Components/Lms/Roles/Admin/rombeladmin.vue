@@ -2,14 +2,20 @@
 import { computed, ref } from 'vue';
 import { router } from '@inertiajs/vue3';
 import LmsIcon from '@/Components/Lms/LmsIcon.vue';
+import { useLmsStore } from '@/Stores/lmsStateStore';
 import { masterGuruList, masterJurusan, masterRombel, masterRuanganList } from './adminData';
 
 const emit = defineEmits(['showToast']);
+
+const { selectedAcademicYearId, selectedAcademicYearLabel } = useLmsStore();
 
 const masterRombelList = ref(JSON.parse(JSON.stringify(masterRombel)));
 const masterJurusanList = ref(JSON.parse(JSON.stringify(masterJurusan)));
 
 const allGuruList = computed(() => masterGuruList);
+const filteredRombelList = computed(() => {
+    return masterRombelList.value.filter((rombel) => rombel.academicYearId === selectedAcademicYearId.value);
+});
 
 const isModalOpen = ref(false);
 const isEditing = ref(false);
@@ -58,6 +64,7 @@ const saveRombel = () => {
         kapasitas: rombelForm.value.kapasitas,
         ruang: rombelForm.value.ruang,
         wali: rombelForm.value.wali,
+        academic_year_id: selectedAcademicYearId.value,
     };
 
     if (isEditing.value && rombelForm.value.id) {
@@ -94,6 +101,7 @@ const deleteRombel = (code) => {
             <div>
                 <h3 class="text-sm font-extrabold text-charcoal">Data Master: Rombongan Belajar (Rombel / Kelas)</h3>
                 <p class="text-xs text-subtext mt-0.5">Daftar kelas aktif, homebase ruangan, wali kelas, dan kapasitas siswa.</p>
+                <p class="text-[11px] font-bold text-sky-dark mt-1">Tahun Ajaran: {{ selectedAcademicYearLabel }}</p>
             </div>
 
             <button
@@ -108,7 +116,7 @@ const deleteRombel = (code) => {
         <!-- Grid Cards -->
         <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
             <div
-                v-for="r in masterRombelList"
+                v-for="r in filteredRombelList"
                 :key="r.code"
                 class="bg-white rounded-[24px] p-4 border border-[#ECEAE4] soft-shadow flex flex-col justify-between hover:border-charcoal/30 transition-all"
             >

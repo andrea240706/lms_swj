@@ -1,7 +1,9 @@
 <script setup>
+import { computed } from 'vue';
 import LmsIcon from '@/Components/Lms/LmsIcon.vue';
+import { useLmsStore } from '@/Stores/lmsStateStore';
 
-defineProps({
+const props = defineProps({
     role: {
         type: Object,
         required: true,
@@ -14,9 +16,37 @@ defineProps({
         type: Boolean,
         default: false,
     },
+    academicYears: {
+        type: Array,
+        default: () => [],
+    },
+    selectedAcademicYearId: {
+        type: [Number, String],
+        default: null,
+    },
+    showAcademicYearSelector: {
+        type: Boolean,
+        default: false,
+    },
 });
 
-defineEmits(['openMenu', 'openProfile', 'openNotification', 'toggleSidebar', 'openSettings']);
+defineEmits(['openMenu', 'openProfile', 'openNotification', 'toggleSidebar', 'openSettings', 'update:selectedAcademicYearId']);
+
+const { academicYears: storeAcademicYears, selectedAcademicYearId: storeSelectedAcademicYearId } = useLmsStore();
+
+const availableAcademicYears = computed(() => {
+    return props.academicYears.length ? props.academicYears : storeAcademicYears.value;
+});
+
+const activeAcademicYearId = computed(() => {
+    return props.selectedAcademicYearId ?? storeSelectedAcademicYearId.value;
+});
+
+const selectedAcademicYearLabel = computed(() => {
+    const selected = availableAcademicYears.value.find((year) => year.id === activeAcademicYearId.value);
+
+    return selected ? `${selected.tahun} • ${selected.semester}` : '-';
+});
 </script>
 
 <template>
@@ -101,9 +131,20 @@ defineEmits(['openMenu', 'openProfile', 'openNotification', 'toggleSidebar', 'op
             <!-- Mobile: Bell                                         -->
             <!-- ==================================================== -->
             <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
-                <!-- Academic Term Tag for Desktop -->
-                <div class="hidden md:flex items-center gap-2 bg-white px-3.5 py-2 rounded-2xl border border-[#ECEAE4] soft-shadow text-xs font-bold text-charcoal">
-                    <span>T.A 2026/2027 Ganjil</span>
+                <!-- Academic Term Selector -->
+                <div class="flex items-center gap-2 bg-white px-2.5 sm:px-3.5 py-2 rounded-2xl border border-[#ECEAE4] soft-shadow text-[11px] sm:text-xs font-bold text-charcoal">
+                    <span class="hidden sm:inline text-subtext">T.A</span>
+                    <select
+                        v-if="showAcademicYearSelector"
+                        :value="activeAcademicYearId ?? ''"
+                        class="bg-transparent text-[11px] sm:text-xs font-black text-charcoal focus:outline-none cursor-pointer max-w-[8.5rem] sm:max-w-none"
+                        @change="$emit('update:selectedAcademicYearId', $event.target.value ? Number($event.target.value) : null)"
+                    >
+                        <option v-for="year in availableAcademicYears" :key="year.id" :value="year.id">
+                            {{ year.tahun }} • {{ year.semester }}
+                        </option>
+                    </select>
+                    <span v-else class="whitespace-nowrap">{{ selectedAcademicYearLabel }}</span>
                 </div>
 
                 <!-- Notification Bell Button -->
