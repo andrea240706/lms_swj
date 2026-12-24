@@ -15,6 +15,7 @@ const props = defineProps({
     selectedDayDate: { type: String, default: '' },
     days: { type: Array, default: () => [] },
     calendarEvents: { type: Object, default: () => ({}) },
+    activeAcademicPeriod: { type: Object, default: null },
     materialsLock: { type: Object, default: () => ({ 1: false, 2: false, 3: true, 4: true }) },
     isSidebarCollapsed: { type: Boolean, default: false },
 });
@@ -315,6 +316,7 @@ const statusSesiLabel = (status) => {
                             :days="days"
                             :selectedDay="selectedDay"
                             :events="calendarEvents"
+                            :activeAcademicPeriod="activeAcademicPeriod"
                             @selectDay="(d, date) => $emit('selectDay', d, date)"
                         />
 

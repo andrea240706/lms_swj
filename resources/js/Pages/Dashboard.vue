@@ -48,6 +48,10 @@ const props = defineProps({
         type: Object,
         default: () => ({}),
     },
+    activeAcademicPeriod: {
+        type: Object,
+        default: null,
+    },
     todayDate: {
         type: String,
         default: '',
@@ -343,6 +347,7 @@ const adminPageTitle = computed(() => {
                     :selectedDayDate="selectedDayDate"
                     :days="days"
                     :calendarEvents="calendarEvents"
+                    :activeAcademicPeriod="activeAcademicPeriod"
                     :assignments="props.initialAssignments"
                     :materialsLock="materialsLock"
                     :isSidebarCollapsed="isSidebarCollapsed"
@@ -365,6 +370,7 @@ const adminPageTitle = computed(() => {
                     :selectedDayDate="selectedDayDate"
                     :days="days"
                     :calendarEvents="calendarEvents"
+                    :activeAcademicPeriod="activeAcademicPeriod"
                     :materialsLock="materialsLock"
                     :isSidebarCollapsed="isSidebarCollapsed"
                     @selectTab="selectTab"

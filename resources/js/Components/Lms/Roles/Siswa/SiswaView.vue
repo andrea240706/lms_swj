@@ -32,6 +32,10 @@ const props = defineProps({
         type: Object,
         default: () => ({}),
     },
+    activeAcademicPeriod: {
+        type: Object,
+        default: null,
+    },
     assignments: {
         type: Array,
         default: () => [],
@@ -328,6 +332,7 @@ const assignmentStatusColor = (status) => {
                             :days="days"
                             :selectedDay="selectedDay"
                             :events="calendarEvents"
+                            :activeAcademicPeriod="activeAcademicPeriod"
                             @selectDay="(d, date) => $emit('selectDay', d, date)"
                         />
 

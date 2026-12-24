@@ -180,7 +180,17 @@ class DashboardController extends Controller
             ->orderBy('sort_order')
             ->get();
 
-        $activeAcademicYearId = AcademicYear::query()->where('is_active', true)->value('id');
+        $today = Carbon::today();
+        $activeAcademicYear = AcademicYear::query()
+            ->whereNotNull('start_date')
+            ->whereNotNull('end_date')
+            ->whereDate('start_date', '<=', $today)
+            ->whereDate('end_date', '>=', $today)
+            ->orderByDesc('start_date')
+            ->orderByDesc('id')
+            ->first()
+            ?? AcademicYear::query()->where('is_active', true)->first();
+        $activeAcademicYearId = $activeAcademicYear?->id;
 
         $guruTeachingAssignments = $this->queryTeachingAssignments($user, 'guru', $activeAcademicYearId);
         $siswaTeachingAssignments = $this->queryTeachingAssignments($user, 'siswa', $activeAcademicYearId);
@@ -194,6 +204,12 @@ class DashboardController extends Controller
             'initialRole' => isset($roles[$simulatedRole]) ? $simulatedRole : 'siswa',
             'days' => $days,
             'calendarEvents' => $calendarEvents,
+            'activeAcademicPeriod' => $activeAcademicYear ? [
+                'year' => $activeAcademicYear->year,
+                'semester' => $activeAcademicYear->semester,
+                'startDate' => $activeAcademicYear->start_date?->toDateString(),
+                'endDate' => $activeAcademicYear->end_date?->toDateString(),
+            ] : null,
             'todayDate' => Carbon::now()->toDateString(),
             'todayDayNum' => Carbon::now()->day,
             'initialAssignments' => $studentAssignmentsSummary,
@@ -237,7 +253,9 @@ class DashboardController extends Controller
             }
         } else {
             if ($user->isStudent()) {
-                $rombelIds = $user->rombels()->pluck('rombels.id');
+                $rombelIds = $user->rombels()
+                    ->wherePivot('enrollment_status', 'active')
+                    ->pluck('rombels.id');
                 if ($rombelIds->isEmpty()) {
                     return new EloquentCollection;
                 }

@@ -25,6 +25,10 @@ const props = defineProps({
         type: Object,
         default: () => ({}),
     },
+    activeAcademicPeriod: {
+        type: Object,
+        default: null,
+    },
 });
 
 const emit = defineEmits(['selectDay']);
@@ -270,6 +274,9 @@ const gridColsClass = computed(() => {
                 </svg>
             </button>
         </div>
+        <p v-if="activeAcademicPeriod" class="text-[10px] font-semibold text-subtext -mt-1 mb-2">
+            Tahun Ajaran {{ activeAcademicPeriod.year }} · Semester {{ activeAcademicPeriod.semester }}
+        </p>
 
         <!-- Weekly Capsule Grid (Senin - Sabtu Dinamis) -->
         <div :class="['grid gap-1.5', gridColsClass]">
