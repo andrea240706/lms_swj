@@ -1,6 +1,5 @@
 <script setup>
 import LmsIcon from '@/Components/Lms/LmsIcon.vue';
-import LmsSettingsModal from '@/Components/Lms/LmsSettingsModal.vue';
 
 defineProps({
     isOpen: {
@@ -23,10 +22,6 @@ defineProps({
         type: String,
         default: 'siswa',
     },
-    currentUser: {
-        type: Object,
-        default: null,
-    },
 });
 
 defineEmits([
@@ -48,25 +43,10 @@ defineEmits([
     >
         <div
             @click.stop
-            class="w-full bg-white shadow-2xl transition-all overflow-hidden"
-            :class="
-                sheetType === 'settings'
-                    ? 'max-w-lg sm:max-w-xl rounded-t-[32px] sm:rounded-[32px]'
-                    : 'max-w-[400px] rounded-t-[32px] sm:rounded-[32px] p-6 max-h-[90vh] overflow-y-auto no-scrollbar'
-            "
+            class="w-full max-w-[400px] bg-white shadow-2xl transition-all overflow-hidden rounded-t-[32px] sm:rounded-[32px] p-6 max-h-[90vh] overflow-y-auto no-scrollbar"
         >
-            <!-- 0. SETTINGS MODAL -->
-            <div v-if="sheetType === 'settings'">
-                <LmsSettingsModal
-                    :role="sheetData?.userName ? sheetData : (roles[activeRole] || {})"
-                    :currentUser="currentUser"
-                    @close="$emit('close')"
-                    @logout="$emit('logout')"
-                />
-            </div>
-
-            <!-- 1. LESSON VIEWER / DOWNLOAD -->
-            <div v-else-if="sheetType === 'lesson'">
+            <!-- LESSON VIEWER / DOWNLOAD -->
+            <div v-if="sheetType === 'lesson'">
                 <span
                     class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-blossom-light text-blossom-dark"
                 >

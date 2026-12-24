@@ -19,6 +19,7 @@ import jadwalpelajaranadmin from '@/Components/Lms/Roles/Admin/jadwalpelajaranad
 import plottingguruadmin from '@/Components/Lms/Roles/Admin/plottingguruadmin.vue';
 import walikelasadmin from '@/Components/Lms/Roles/Admin/walikelasadmin.vue';
 import LmsTopBar from '@/Components/Lms/LmsTopBar.vue';
+import LmsSettingsPage from '@/Components/Lms/LmsSettingsPage.vue';
 import { useLmsStore } from '@/Stores/lmsStateStore';
 import { notify } from '@/Utils/notify';
 
@@ -64,6 +65,7 @@ const props = defineProps({
 // Active Role & Tab state
 const currentRoleKey = ref(props.initialRole);
 const activeTab = ref(props.roles[props.initialRole]?.tabs[0]?.id || 'home');
+const previousTab = ref(null);
 
 // Initialize selected day based on today or first day of current week
 const todayInDays = props.days.find((d) => d.isToday);
@@ -171,6 +173,15 @@ const selectDay = (dayNum, dayDate = null) => {
 
 // Action Sheet triggers
 const openActionSheet = (type, data = {}) => {
+    if (type === 'settings') {
+        if (activeTab.value !== 'settings') {
+            previousTab.value = activeTab.value;
+        }
+        activeTab.value = 'settings';
+        actionSheet.value.isOpen = false;
+        return;
+    }
+
     actionSheet.value = {
         isOpen: true,
         type,
@@ -180,6 +191,10 @@ const openActionSheet = (type, data = {}) => {
 
 const closeActionSheet = () => {
     actionSheet.value.isOpen = false;
+};
+
+const closeSettingsContent = () => {
+    activeTab.value = previousTab.value || props.roles[currentRoleKey.value]?.tabs?.[0]?.id || 'home';
 };
 
 const handleLessonSheet = (title, subject) => {
@@ -225,6 +240,7 @@ const adminPageTitle = computed(() => {
     const map = {
         dashboard: 'Dashboard • Operasional Akademik Sekolah',
         home: 'Dashboard • Operasional Akademik Sekolah',
+        settings: 'Pengaturan LMS',
         pengguna: 'Data Sekolah • Pengguna & Akun',
         tahunajaran: 'Data Sekolah • Tahun Ajaran',
         master_ta: 'Data Sekolah • Tahun Ajaran',
@@ -291,6 +307,33 @@ const adminPageTitle = computed(() => {
         <main class="flex-1 flex flex-col h-full overflow-hidden min-w-0 relative z-10 w-full">
             <!-- Dynamic Role Viewport -->
             <div class="flex-1 flex flex-col h-full overflow-hidden w-full">
+                <div v-if="activeTab === 'settings'" class="flex-1 flex flex-col overflow-hidden">
+                    <LmsTopBar
+                        :role="currentRole"
+                        :isSidebarCollapsed="isSidebarCollapsed"
+                        title="Pengaturan LMS"
+                        :academicYears="academicYears"
+                        :selectedAcademicYearId="selectedAcademicYearId"
+                        :showAcademicYearSelector="currentRoleKey === 'admin'"
+                        @update:selectedAcademicYearId="setSelectedAcademicYear"
+                        @openMenu="openActionSheet('role_switcher')"
+                        @openProfile="openActionSheet('profile', currentRole)"
+                        @openSettings="openActionSheet('settings', currentRole)"
+                        @toggleSidebar="toggleSidebar"
+                    />
+                    <div class="flex-1 overflow-y-auto no-scrollbar px-4 sm:px-6 lg:px-8 xl:px-10 pb-28 lg:pb-8">
+                        <div class="w-full max-w-[1800px] mx-auto">
+                            <LmsSettingsPage
+                                :role="currentRole"
+                                :currentUser="currentUser"
+                                @back="closeSettingsContent"
+                                @logout="handleLogout"
+                            />
+                        </div>
+                    </div>
+                </div>
+
+                <template v-else>
                 <!-- 1. SISWA -->
                 <SiswaView
                     v-if="currentRoleKey === 'siswa'"
@@ -427,6 +470,7 @@ const adminPageTitle = computed(() => {
                         </div>
                     </div>
                 </div>
+                </template>
 
                 <!-- Floating Pill Bottom Navigation Bar (Mobile / Tablet only, hidden on lg screens where Sidebar is active) -->
                 <LmsBottomNav
@@ -445,7 +489,6 @@ const adminPageTitle = computed(() => {
             :sheetData="actionSheet.data"
             :roles="roles"
             :activeRole="currentRoleKey"
-            :currentUser="currentUser"
             @close="closeActionSheet"
             @submitAssignment="handleSubmitAssignment"
             @submitGrade="handleSubmitGrade"

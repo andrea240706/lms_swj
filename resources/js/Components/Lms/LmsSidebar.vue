@@ -203,11 +203,16 @@ const getTabBadge = (tabId) => {
             <button
                 type="button"
                 @click="$emit('openSettings')"
-                class="w-full flex items-center rounded-2xl transition-all cursor-pointer font-bold text-xs text-charcoal/75 hover:text-charcoal hover:bg-white border border-transparent hover:border-[#ECEAE4]"
-                :class="isCollapsed ? 'h-10 justify-center' : 'h-10 px-3 gap-2.5'"
+                class="w-full flex items-center rounded-2xl transition-all cursor-pointer font-bold text-xs border border-transparent"
+                :class="[
+                    isCollapsed ? 'h-10 justify-center' : 'h-10 px-3 gap-2.5',
+                    activeTab === 'settings'
+                        ? 'bg-charcoal text-white shadow-md shadow-charcoal/15'
+                        : 'text-charcoal/75 hover:text-charcoal hover:bg-white hover:border-[#ECEAE4]',
+                ]"
                 :title="isCollapsed ? 'Pengaturan LMS' : ''"
             >
-                <LmsIcon name="settings" className="w-4 h-4 shrink-0 text-subtext" />
+                <LmsIcon name="settings" className="w-4 h-4 shrink-0" :class="activeTab === 'settings' ? 'text-white' : 'text-subtext'" />
                 <span v-if="!isCollapsed" class="truncate text-left">
                     Pengaturan
                 </span>

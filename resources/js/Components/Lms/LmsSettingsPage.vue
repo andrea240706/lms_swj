@@ -14,7 +14,7 @@ const props = defineProps({
     },
 });
 
-const emit = defineEmits(['close', 'logout']);
+const emit = defineEmits(['back', 'logout']);
 
 // Active Tab inside Settings
 const activeTab = ref('keamanan'); // 'keamanan' | 'notifikasi' | 'tampilan' | 'sesi'
@@ -224,9 +224,8 @@ onMounted(() => {
 </script>
 
 <template>
-    <div class="flex flex-col h-full max-h-[85vh] w-full text-charcoal">
-        <!-- Modal Top Bar Header -->
-        <div class="px-6 py-4.5 border-b border-[#ECEAE4] flex items-center justify-between shrink-0 bg-white">
+    <div class="bg-white border border-[#ECEAE4] rounded-[28px] soft-shadow overflow-hidden text-charcoal">
+        <div class="px-5 sm:px-7 py-4 border-b border-[#ECEAE4] flex items-center justify-between bg-white">
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-2xl bg-canvas border border-[#ECEAE4] flex items-center justify-center text-charcoal shrink-0">
                     <LmsIcon name="settings" className="w-5 h-5 text-charcoal" />
@@ -241,19 +240,19 @@ onMounted(() => {
                 </div>
             </div>
 
-            <!-- Close Button -->
             <button
                 type="button"
-                @click="$emit('close')"
-                class="w-9 h-9 rounded-full bg-canvas hover:bg-black/5 flex items-center justify-center text-subtext hover:text-charcoal transition-all cursor-pointer"
-                title="Tutup Pengaturan"
+                @click="$emit('back')"
+                class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-canvas text-xs font-bold text-charcoal hover:bg-muted transition-colors"
+                title="Kembali ke dashboard"
             >
-                <LmsIcon name="x" className="w-5 h-5" />
+                <LmsIcon name="chevronLeft" className="w-4 h-4" />
+                <span class="hidden sm:inline">Dashboard</span>
             </button>
         </div>
 
         <!-- Navigation Tabs Bar -->
-        <div class="px-6 pt-3 pb-2 border-b border-[#ECEAE4]/80 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0 bg-canvas/30">
+        <div class="px-4 sm:px-7 pt-3 pb-2 border-b border-[#ECEAE4]/80 flex items-center gap-1.5 overflow-x-auto no-scrollbar bg-canvas/30">
             <button
                 type="button"
                 @click="activeTab = 'keamanan'"
@@ -312,7 +311,7 @@ onMounted(() => {
         </div>
 
         <!-- Scrollable Tab Content Body -->
-        <div class="flex-1 overflow-y-auto no-scrollbar p-6 space-y-6">
+        <div class="p-5 sm:p-7 lg:p-8 space-y-6">
             <!-- ======================================================== -->
             <!-- TAB 1: KEAMANAN & KATA SANDI                             -->
             <!-- ======================================================== -->
@@ -709,10 +708,14 @@ onMounted(() => {
                 <!-- Account Badge Card -->
                 <div class="p-4 rounded-2xl bg-canvas border border-[#ECEAE4] flex items-center gap-3.5">
                     <img
+                        v-if="role.avatar"
                         :src="role.avatar"
                         :alt="role.userName"
                         class="w-12 h-12 rounded-full object-cover border-2 border-white shadow-xs shrink-0"
                     />
+                    <div v-else class="w-12 h-12 rounded-full bg-white border border-[#ECEAE4] flex items-center justify-center shrink-0">
+                        <LmsIcon name="user" className="w-5 h-5 text-subtext" />
+                    </div>
                     <div class="flex flex-col min-w-0">
                         <div class="flex items-center gap-2">
                             <span class="text-sm font-black text-charcoal truncate">
@@ -777,14 +780,14 @@ onMounted(() => {
             </div>
         </div>
 
-        <!-- Footer Bar with Close -->
-        <div class="px-6 py-3.5 border-t border-[#ECEAE4] bg-canvas/30 flex items-center justify-end shrink-0">
+        <div class="px-5 sm:px-7 py-4 border-t border-[#ECEAE4] bg-canvas/30 flex items-center justify-between gap-3">
+            <span class="text-[11px] text-subtext">Preferensi tampilan dan notifikasi tersimpan di perangkat ini.</span>
             <button
                 type="button"
-                @click="$emit('close')"
-                class="px-5 py-2.5 rounded-xl bg-charcoal text-white text-xs font-bold hover:bg-black transition-all cursor-pointer shadow-xs active:scale-95"
+                @click="$emit('back')"
+                class="px-5 py-2.5 rounded-xl bg-charcoal text-white text-xs font-bold hover:bg-black transition-all shadow-xs text-center shrink-0"
             >
-                Selesai
+                Kembali ke Dashboard
             </button>
         </div>
     </div>
