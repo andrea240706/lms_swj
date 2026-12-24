@@ -364,7 +364,7 @@ const getGradeBadgeClass = (score, kkm) => {
                                         Pembinaan Rombel {{ rombelInfo.name }}
                                     </h2>
                                     <p class="text-xs text-charcoal/80 mt-1 max-w-xl">
-                                        {{ rombelInfo.jurusan }} • TA {{ rombelInfo.tahunAjaran }} Semester {{ rombelInfo.semester }} • {{ rombelInfo.ruangHomebase }}
+                                        {{ rombelInfo.jurusan }} • TA {{ rombelInfo.tahunAjaran }} Semester {{ rombelInfo.semester }}
                                     </p>
                                 </div>
 

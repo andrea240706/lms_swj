@@ -54,7 +54,6 @@ class LmsDemoSeeder extends Seeder
                 'department_id' => $department->id,
                 'grade_level' => '10',
                 'homeroom_teacher_id' => $wali->id,
-                'room' => 'Studio DKV 1',
                 'capacity' => 36,
             ]
         );

@@ -14,7 +14,6 @@ const {
     rombelList,
     departmentsList,
     teachersList,
-    roomsList,
 } = useLmsStore();
 
 const filteredRombelList = computed(() => {
@@ -93,7 +92,6 @@ const rombelForm = ref({
     parallelCode: 'A',
     kapasitas: 36,
     terisi: 0,
-    ruang: '',
     wali: '',
 });
 
@@ -112,7 +110,6 @@ const openAddModal = () => {
         parallelCode: 'A',
         kapasitas: 36,
         terisi: 0,
-        ruang: roomsList.value[0] || '',
         wali: teachersList.value[0]?.name || '',
     };
     isModalOpen.value = true;
@@ -146,7 +143,6 @@ const saveRombel = () => {
         class_mode: rombelForm.value.classMode,
         parallel_code: rombelForm.value.classMode === 'parallel' ? rombelForm.value.parallelCode : null,
         kapasitas: rombelForm.value.kapasitas,
-        ruang: rombelForm.value.ruang,
         wali: rombelForm.value.wali,
         academic_year_id: selectedAcademicYearId.value,
     };
@@ -197,7 +193,7 @@ const deleteRombel = (code) => {
         <div class="bg-white rounded-[26px] p-4 border border-[#ECEAE4] soft-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
                 <h3 class="text-sm font-extrabold text-charcoal">Rombel / Kelas</h3>
-                <p class="text-xs text-subtext mt-0.5">Daftar kelas aktif, homebase ruangan, wali kelas, dan kapasitas siswa.</p>
+                <p class="text-xs text-subtext mt-0.5">Daftar kelas aktif, wali kelas, dan kapasitas siswa.</p>
                 <p class="text-[11px] font-bold text-sky-dark mt-1">Tahun Ajaran: {{ selectedAcademicYearLabel }}</p>
             </div>
 
@@ -242,7 +238,6 @@ const deleteRombel = (code) => {
                         Wali Kelas: <strong class="text-charcoal">{{ r.wali }}</strong>
                     </div>
                     <div class="text-xs text-subtext mt-0.5">
-                        Homebase: {{ r.ruang }}
                     </div>
                 </div>
                 <div class="mt-3 pt-2.5 border-t border-[#F2F0EC] flex items-center justify-between text-xs">
@@ -366,17 +361,6 @@ const deleteRombel = (code) => {
                             </select>
                         </div>
                         <div class="grid grid-cols-2 gap-3">
-                            <div>
-                                <label class="block font-extrabold text-charcoal mb-1">Ruangan Homebase</label>
-                                <select
-                                    v-model="rombelForm.ruang"
-                                    class="w-full bg-canvas border border-[#ECEAE4] rounded-2xl px-3 py-2.5 text-xs text-charcoal focus:outline-none focus:border-charcoal/40 font-bold"
-                                >
-                                    <option v-for="ruang in roomsList" :key="ruang" :value="ruang">
-                                        {{ ruang }}
-                                    </option>
-                                </select>
-                            </div>
                             <div>
                                 <label class="block font-extrabold text-charcoal mb-1">Kapasitas Maksimal</label>
                                 <input

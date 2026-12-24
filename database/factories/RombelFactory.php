@@ -27,7 +27,6 @@ class RombelFactory extends Factory
             'name' => $grade.' '.fake()->unique()->bothify('??? #'),
             'grade_level' => $grade,
             'homeroom_teacher_id' => null,
-            'room' => fake()->bothify('Ruang ##'),
             'capacity' => 36,
         ];
     }

@@ -240,7 +240,6 @@ class DashboardDataService
                 'id' => $rombel->id,
                 'name' => $rombel->name,
                 'grade_level' => $rombel->grade_level,
-                'room' => $rombel->room,
                 'capacity' => $rombel->capacity,
                 'students_count' => $rombel->students_count,
                 'academic_year_id' => $rombel->academic_year_id,

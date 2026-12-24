@@ -22,7 +22,6 @@ class UpdateHomeroomRequest extends FormRequest
             'rombel' => ['nullable', 'string', 'max:100'],
             'homeroom_teacher_id' => ['nullable', 'integer', 'exists:users,id'],
             'waliName' => ['nullable', 'string', 'max:255'],
-            'ruang' => ['nullable', 'string', 'max:100'],
         ];
     }
 }

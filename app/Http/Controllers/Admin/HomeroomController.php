@@ -39,7 +39,6 @@ class HomeroomController extends Controller
 
         $rombel->update([
             'homeroom_teacher_id' => $teacherId,
-            'room' => $data['ruang'] ?? $rombel->room,
         ]);
 
         notify()->success()->title('Berhasil')->message('Wali kelas berhasil ditetapkan.')->send();

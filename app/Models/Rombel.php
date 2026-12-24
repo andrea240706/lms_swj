@@ -17,7 +17,6 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
     'name',
     'grade_level',
     'homeroom_teacher_id',
-    'room',
     'capacity',
 ])]
 class Rombel extends Model

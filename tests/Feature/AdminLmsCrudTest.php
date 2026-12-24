@@ -55,7 +55,6 @@ class AdminLmsCrudTest extends TestCase
             'jurusan' => 'RPL',
             'tingkat' => 'Kelas X',
             'kapasitas' => 36,
-            'ruang' => 'Lab RPL 1',
         ])->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('subjects', ['code' => 'PWPB', 'target_grade' => '10']);
@@ -293,12 +292,10 @@ class AdminLmsCrudTest extends TestCase
         $this->patch(route('admin.homeroom.update'), [
             'rombel_id' => $rombel->id,
             'homeroom_teacher_id' => $teacher->id,
-            'ruang' => 'Ruang Baru',
         ])->assertSessionHasNoErrors();
 
         $rombel->refresh();
         $this->assertSame($teacher->id, $rombel->homeroom_teacher_id);
-        $this->assertSame('Ruang Baru', $rombel->room);
     }
 
     public function test_admin_can_clone_schedule_to_another_rombel(): void

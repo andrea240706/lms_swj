@@ -13,7 +13,6 @@ const {
     activeAcademicYear,
     plottingWaliList: plottingWali,
     teachersList: allGuruList,
-    roomsList: masterRuanganList,
 } = useLmsStore();
 
 const filteredPlottingWali = computed(() => {
@@ -48,7 +47,6 @@ const waliForm = ref({
     id: null,
     rombel: '',
     teacherId: null,
-    ruang: '',
 });
 
 const openEditWaliModal = (w) => {
@@ -63,7 +61,6 @@ const openEditWaliModal = (w) => {
         id: w.id,
         rombel: w.rombel,
         teacherId: hasWali ? w.homeroomTeacherId : allGuruList.value[0]?.id ?? null,
-        ruang: masterRuanganList.value.includes(w.ruang) ? w.ruang : masterRuanganList.value[0] || '',
     };
     isWaliModalOpen.value = true;
 };
@@ -79,7 +76,6 @@ const saveWali = () => {
         {
             rombel_id: waliForm.value.id,
             homeroom_teacher_id: waliForm.value.teacherId,
-            ruang: waliForm.value.ruang,
         },
         {
             preserveScroll: true,
@@ -140,7 +136,7 @@ const saveWali = () => {
                         </span>
                     </div>
                     <h4 class="text-sm font-extrabold text-charcoal mt-1">{{ w.waliName }}</h4>
-                    <div class="text-[11px] text-subtext mt-0.5">NIP: {{ w.nip }} • {{ w.ruang }}</div>
+                    <div class="text-[11px] text-subtext mt-0.5">NIP: {{ w.nip }}</div>
                 </div>
                 <div class="mt-3 pt-2.5 border-t border-[#F2F0EC] flex items-center justify-between text-xs">
                     <span class="text-subtext font-medium">{{ w.siswaCount }} Siswa Terdaftar</span>
@@ -203,17 +199,6 @@ const saveWali = () => {
                             </select>
                         </div>
 
-                        <div>
-                            <label class="block font-extrabold text-charcoal mb-1">Ruang Homebase Kelas</label>
-                            <select
-                                v-model="waliForm.ruang"
-                                class="w-full bg-canvas border border-[#ECEAE4] rounded-2xl px-3 py-2 text-xs text-charcoal focus:outline-none focus:border-charcoal/40 font-bold"
-                            >
-                                <option v-for="r in masterRuanganList" :key="r" :value="r">
-                                    {{ r }}
-                                </option>
-                            </select>
-                        </div>
                     </div>
 
                     <div class="flex gap-2 pt-2">

@@ -242,7 +242,6 @@ const mapRombels = (rombels) => {
         tingkat: `Kelas ${rombel.grade_level}`,
         kapasitas: rombel.capacity,
         terisi: rombel.students_count,
-        ruang: rombel.room || '-',
         wali: rombel.homeroom_teacher || '-',
         homeroomTeacherId: rombel.homeroom_teacher_id ?? null,
         academicYearId: rombel.academic_year_id ?? null,
@@ -281,7 +280,6 @@ const mapTeachers = (users, assignments) => {
 
 const mapRooms = (rombels, assignments, schedules) => {
     const rooms = new Set();
-    rombels.forEach((rombel) => rombel.room && rooms.add(rombel.room));
     assignments.forEach((assignment) => assignment.room && rooms.add(assignment.room));
     schedules.forEach((schedule) => schedule.room && rooms.add(schedule.room));
     return Array.from(rooms);
@@ -297,7 +295,6 @@ const mapPlottingWali = (rombels) => {
         nip: rombel.homeroom_teacher_username || '-',
         homeroomTeacherId: rombel.homeroom_teacher_id ?? null,
         siswaCount: rombel.students_count,
-        ruang: rombel.room || '-',
         status: rombel.homeroom_teacher_id ? 'Terplot' : 'Belum Terplot',
         academicYearId: rombel.academic_year_id ?? null,
         tahunAjaran: rombel.academic_year || '-',
@@ -415,7 +412,6 @@ const buildWaliInfo = (rombel, waliUser, students) => {
         semester: rombel.academic_year ? rombel.academic_year.split(' • ')[1] || '-' : '-',
         waliKelas: rombel.homeroom_teacher || waliUser?.name || '-',
         nipWali: rombel.homeroom_teacher_username || waliUser?.username || '-',
-        ruangHomebase: rombel.room || '-',
         ketuaKelas: '-',
         wakilKetua: '-',
         totalSiswa: students.length,

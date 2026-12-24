@@ -99,7 +99,6 @@ class RombelController extends Controller
             'parallel_code' => $data['parallel_code'] ?? null,
             'homeroom_teacher_id' => $data['homeroom_teacher_id']
                 ?? $this->userIdByName($data['wali'] ?? null),
-            'room' => $data['room'] ?? $data['ruang'] ?? null,
             'capacity' => $data['capacity'] ?? $data['kapasitas'] ?? 36,
         ];
     }

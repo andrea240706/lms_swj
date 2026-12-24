@@ -404,7 +404,7 @@ class DashboardController extends Controller
                 'shortName' => $subject?->name ?? '-',
                 'category' => $subject?->category ?? 'Umum',
                 'kkm' => (int) ($subject?->kkm ?? 75),
-                'room' => $ta->room ?? $rombel?->room ?? '-',
+                'room' => $ta->room ?? '-',
                 'dayTime' => $scheduleText,
                 'semester' => $ta->academicYear ? "{$ta->academicYear->year} ({$ta->academicYear->semester})" : '-',
                 'badgeColor' => $palette['badgeColor'],

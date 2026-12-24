@@ -29,8 +29,6 @@ class UpdateRombelRequest extends FormRequest
             'tingkat' => ['nullable', 'string', 'max:50'],
             'homeroom_teacher_id' => ['nullable', 'integer', 'exists:users,id'],
             'wali' => ['nullable', 'string', 'max:255'],
-            'room' => ['nullable', 'string', 'max:100'],
-            'ruang' => ['nullable', 'string', 'max:100'],
             'capacity' => ['nullable', 'integer', 'min:1', 'max:100'],
             'kapasitas' => ['nullable', 'integer', 'min:1', 'max:100'],
         ];

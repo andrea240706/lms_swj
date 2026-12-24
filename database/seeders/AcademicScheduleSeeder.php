@@ -110,7 +110,6 @@ class AcademicScheduleSeeder extends Seeder
                 'department_id' => $tbsm->id,
                 'grade_level' => '10',
                 'homeroom_teacher_id' => $guruTbsm->id,
-                'room' => 'Bengkel TBSM 1',
                 'capacity' => 36,
             ]
         );
@@ -121,7 +120,6 @@ class AcademicScheduleSeeder extends Seeder
                 'department_id' => $tbsm->id,
                 'grade_level' => '10',
                 'homeroom_teacher_id' => $guruWaliB->id,
-                'room' => 'Bengkel TBSM 2',
                 'capacity' => 36,
             ]
         );
@@ -132,7 +130,6 @@ class AcademicScheduleSeeder extends Seeder
                 'department_id' => $pbs->id,
                 'grade_level' => '10',
                 'homeroom_teacher_id' => $guruPbs->id,
-                'room' => 'Mini Bank Syariah',
                 'capacity' => 36,
             ]
         );
@@ -143,7 +140,6 @@ class AcademicScheduleSeeder extends Seeder
                 'department_id' => $tbsm->id,
                 'grade_level' => '11',
                 'homeroom_teacher_id' => $guruTbsm->id,
-                'room' => 'Bengkel TBSM 1',
                 'capacity' => 36,
             ]
         );
@@ -154,7 +150,6 @@ class AcademicScheduleSeeder extends Seeder
                 'department_id' => $pbs->id,
                 'grade_level' => '11',
                 'homeroom_teacher_id' => $guruPbs->id,
-                'room' => 'Mini Bank Syariah',
                 'capacity' => 36,
             ]
         );
@@ -165,7 +160,6 @@ class AcademicScheduleSeeder extends Seeder
                 'department_id' => $tbsm->id,
                 'grade_level' => '12',
                 'homeroom_teacher_id' => $guruWaliB->id,
-                'room' => 'Bengkel TBSM 2',
                 'capacity' => 36,
             ]
         );
