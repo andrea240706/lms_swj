@@ -98,17 +98,7 @@ onMounted(() => {
 });
 
 // Interactive features state (Terpusat & Terhubung ke Seluruh Role)
-const {
-    initializeLmsData,
-    academicYears,
-    selectedAcademicYearId,
-    setSelectedAcademicYear,
-    materialsLock,
-    assignments,
-    submitStudentAssignment,
-    gradeStudentAssignment,
-    toggleMaterialLock,
-} = useLmsStore();
+const { initializeLmsData, academicYears, selectedAcademicYearId, setSelectedAcademicYear } = useLmsStore();
 
 // Sinkronkan data database ke seluruh modul data role SEBELUM komponen anak di-setup.
 initializeLmsData(props.lmsData);
@@ -199,37 +189,6 @@ const closeActionSheet = () => {
 
 const closeSettingsContent = () => {
     activeTab.value = previousTab.value || props.roles[currentRoleKey.value]?.tabs?.[0]?.id || 'home';
-};
-
-const handleLessonSheet = (title, subject) => {
-    openActionSheet('lesson', { title, subject });
-};
-
-const handleUploadModal = (assignmentId) => {
-    openActionSheet('upload_assignment', { assignmentId });
-};
-
-const handleSubmitAssignment = (assignmentId) => {
-    submitStudentAssignment(assignmentId);
-    handleShowToast('Tugas praktikum berhasil dikumpulkan ke guru pengampu.');
-    closeActionSheet();
-};
-
-const handleGradeModal = (studentName) => {
-    openActionSheet('teacher_grade', {
-        studentName,
-        score: 90,
-        feedback: 'Pengerjaan modul sangat rapi dan struktur endpoint konsisten.',
-    });
-};
-
-const handleSubmitGrade = (sheetData) => {
-    const item = assignments.value[0];
-    if (item) {
-        gradeStudentAssignment(item.id, sheetData.score, sheetData.feedback);
-        handleShowToast(`Nilai ${sheetData.score} berhasil disimpan & disinkronkan ke Leger Rombel.`);
-    }
-    closeActionSheet();
 };
 
 const handleShowToast = (message, title = 'Berhasil', type = 'success') => {
@@ -349,13 +308,10 @@ const adminPageTitle = computed(() => {
                     :calendarEvents="calendarEvents"
                     :activeAcademicPeriod="activeAcademicPeriod"
                     :assignments="props.initialAssignments"
-                    :materialsLock="materialsLock"
                     :isSidebarCollapsed="isSidebarCollapsed"
                     @selectTab="selectTab"
                     @selectDay="selectDay"
                     @toggleSidebar="toggleSidebar"
-                    @openLessonSheet="handleLessonSheet"
-                    @openUploadModal="handleUploadModal"
                     @openMenu="openActionSheet('role_switcher')"
                     @openProfile="openActionSheet('profile', currentRole)"
                     @openSettings="openActionSheet('settings', currentRole)"
@@ -371,13 +327,10 @@ const adminPageTitle = computed(() => {
                     :days="days"
                     :calendarEvents="calendarEvents"
                     :activeAcademicPeriod="activeAcademicPeriod"
-                    :materialsLock="materialsLock"
                     :isSidebarCollapsed="isSidebarCollapsed"
                     @selectTab="selectTab"
                     @selectDay="selectDay"
-                    @toggleLock="toggleMaterialLock"
                     @toggleSidebar="toggleSidebar"
-                    @openGradeModal="handleGradeModal"
                     @openMenu="openActionSheet('role_switcher')"
                     @openProfile="openActionSheet('profile', currentRole)"
                     @openSettings="openActionSheet('settings', currentRole)"
@@ -496,8 +449,6 @@ const adminPageTitle = computed(() => {
             :roles="roles"
             :activeRole="currentRoleKey"
             @close="closeActionSheet"
-            @submitAssignment="handleSubmitAssignment"
-            @submitGrade="handleSubmitGrade"
             @selectRole="selectRole"
             @openSettings="openActionSheet('settings', currentRole)"
             @logout="handleLogout"

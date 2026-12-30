@@ -100,9 +100,6 @@ class AcademicScheduleSeeder extends Seeder
             ]
         );
 
-        Department::firstOrCreate(['code' => 'RPL'], ['name' => 'Rekayasa Perangkat Lunak']);
-        Department::firstOrCreate(['code' => 'DKV'], ['name' => 'Desain Komunikasi Visual']);
-
         // 4. Rombel (Kelas)
         $rombel10TbsmA = Rombel::firstOrCreate(
             ['academic_year_id' => $activeTa->id, 'name' => 'X TBSM A'],

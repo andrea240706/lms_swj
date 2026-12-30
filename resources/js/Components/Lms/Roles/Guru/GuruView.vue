@@ -16,13 +16,12 @@ const props = defineProps({
     days: { type: Array, default: () => [] },
     calendarEvents: { type: Object, default: () => ({}) },
     activeAcademicPeriod: { type: Object, default: null },
-    materialsLock: { type: Object, default: () => ({ 1: false, 2: false, 3: true, 4: true }) },
     isSidebarCollapsed: { type: Boolean, default: false },
 });
 
 const emit = defineEmits([
-    'selectTab', 'selectDay', 'toggleLock',
-    'openGradeModal', 'openMenu', 'openProfile', 'openSettings', 'toggleSidebar',
+    'selectTab', 'selectDay',
+    'openMenu', 'openProfile', 'openSettings', 'toggleSidebar',
 ]);
 
 const page = usePage();

@@ -356,7 +356,7 @@ const getGradeBadgeClass = (score, kkm) => {
                     <!-- TAB 1: DASHBOARD PERWALIAN                               -->
                     <!-- ======================================================== -->
                     <div v-if="activeTab === 'home'" class="space-y-5">
-                        <!-- Hero Banner: Rombel X DKV 1 -->
+                        <!-- Hero Banner: Rombel X TBSM A -->
                         <div class="hero-sky rounded-[28px] py-7 px-6 sm:py-8 sm:px-8 soft-shadow relative overflow-hidden flex flex-col justify-center min-h-[115px]">
                             <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
                                 <div>

@@ -16,6 +16,24 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        $legacyWali = User::query()
+            ->where('email', 'wali.xdkv1@smk.sch.id')
+            ->orWhere('username', 'wali.xdkv1@smk.sch.id')
+            ->first();
+        $newWaliExists = User::query()
+            ->where('email', 'wali@smk.sch.id')
+            ->orWhere('username', 'wali@smk.sch.id')
+            ->exists();
+
+        if ($legacyWali !== null && ! $newWaliExists) {
+            $legacyWali->update([
+                'email' => 'wali@smk.sch.id',
+                'username' => 'wali@smk.sch.id',
+            ]);
+        } elseif ($legacyWali !== null) {
+            $legacyWali->update(['is_active' => false]);
+        }
+
         $accounts = [
             [
                 'email' => 'siswa@smk.sch.id',
@@ -30,9 +48,9 @@ class DatabaseSeeder extends Seeder
                 'role' => 'guru',
             ],
             [
-                'email' => 'wali.xdkv1@smk.sch.id',
+                'email' => 'wali@smk.sch.id',
                 'name' => 'Siti Rahma, M.Pd',
-                'username' => 'wali.xdkv1@smk.sch.id',
+                'username' => 'wali@smk.sch.id',
                 'role' => 'wali_kelas',
             ],
             [
@@ -49,7 +67,6 @@ class DatabaseSeeder extends Seeder
             ],
         ];
 
-        // Hapus akun superadmin lama jika ada
         User::where('email', 'superadmin@smk.sch.id')
             ->orWhere('role', 'super_admin')
             ->delete();
@@ -67,5 +84,10 @@ class DatabaseSeeder extends Seeder
                 ]
             );
         }
+
+        $this->call([
+            AcademicScheduleSeeder::class,
+            LmsDemoSeeder::class,
+        ]);
     }
 }

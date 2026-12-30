@@ -82,6 +82,69 @@ class User extends Authenticatable implements FilamentUser
     }
 
     /**
+     * Get the LMS roles that this user may open.
+     *
+     * @return array<int, string>
+     */
+    public function availableRoleKeys(): array
+    {
+        if (! $this->hasSupportedRole()) {
+            return [];
+        }
+
+        if ($this->isAdmin()) {
+            return ['admin', 'kepsek', 'guru', 'wali_kelas', 'siswa'];
+        }
+
+        $roles = [];
+
+        if ($this->isStudent()) {
+            $roles[] = 'siswa';
+        }
+
+        if ($this->isTeacher()) {
+            $roles[] = 'guru';
+        }
+
+        if ($this->isTeacher() && $this->isHomeroomTeacher()) {
+            $roles[] = 'wali_kelas';
+        }
+
+        if ($this->isPrincipal()) {
+            $roles[] = 'kepsek';
+        }
+
+        return array_values(array_unique($roles));
+    }
+
+    /**
+     * Get the role that should be opened first for this user.
+     */
+    public function defaultRoleKey(): string
+    {
+        if (! $this->hasSupportedRole()) {
+            return 'siswa';
+        }
+
+        if (! $this->isAdmin() && $this->isHomeroomTeacher() && (
+            in_array($this->role, ['wali', 'wali_kelas'], true)
+            || ! $this->teachingAssignments()->exists()
+        )) {
+            return 'wali_kelas';
+        }
+
+        return $this->getRoleKey();
+    }
+
+    /**
+     * Determine whether this user may act as the given LMS role.
+     */
+    public function canActAsRole(string $roleKey): bool
+    {
+        return in_array($roleKey, $this->availableRoleKeys(), true);
+    }
+
+    /**
      * Rombel di mana siswa ini terdaftar (Auto-Inherit).
      */
     public function rombels(): BelongsToMany

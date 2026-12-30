@@ -20,8 +20,7 @@ use Illuminate\Support\Carbon;
 class LmsDemoSeeder extends Seeder
 {
     /**
-     * Seed data demo LMS (profil siswa, presensi, nilai, konseling,
-     * jurnal guru, pengaturan sistem) beserta rombel DKV.
+     * Seed data demo LMS untuk rombel TBSM.
      */
     public function run(): void
     {
@@ -32,7 +31,7 @@ class LmsDemoSeeder extends Seeder
             return;
         }
 
-        $wali = User::query()->where('email', 'wali.xdkv1@smk.sch.id')->first();
+        $wali = User::query()->where('email', 'wali@smk.sch.id')->first();
         $guru = User::query()->where('email', 'guru@smk.sch.id')->first();
         $defaultStudent = User::query()->where('email', 'siswa@smk.sch.id')->first();
 
@@ -41,15 +40,15 @@ class LmsDemoSeeder extends Seeder
         }
 
         $department = Department::query()->firstOrCreate(
-            ['code' => 'DKV'],
+            ['code' => 'TBSM'],
             [
-                'name' => 'Desain Komunikasi Visual',
-                'description' => 'Program keahlian desain grafis, fotografi, dan produksi media kreatif.',
+                'name' => 'Teknik & Bisnis Sepeda Motor',
+                'description' => 'Program keahlian teknik otomotif perawatan dan bisnis sepeda motor roda dua.',
             ]
         );
 
         $rombel = Rombel::query()->updateOrCreate(
-            ['academic_year_id' => $activeYear->id, 'name' => 'X DKV 1'],
+            ['academic_year_id' => $activeYear->id, 'name' => 'X TBSM A'],
             [
                 'department_id' => $department->id,
                 'grade_level' => '10',
@@ -58,8 +57,8 @@ class LmsDemoSeeder extends Seeder
             ]
         );
 
-        $defaultStudent->rombels()->sync([
-            $rombel->id => ['enrollment_status' => 'aktif'],
+        $rombel->students()->syncWithoutDetaching([
+            $defaultStudent->id => ['enrollment_status' => 'active'],
         ]);
 
         $students = User::query()
@@ -69,14 +68,14 @@ class LmsDemoSeeder extends Seeder
 
         foreach ($students as $student) {
             $rombel->students()->syncWithoutDetaching([
-                $student->id => ['enrollment_status' => 'aktif'],
+                $student->id => ['enrollment_status' => 'active'],
             ]);
         }
 
-        $ddkv = Subject::query()->firstOrCreate(
-            ['code' => 'DDKV'],
+        $pmsm = Subject::query()->updateOrCreate(
+            ['code' => 'PMSM'],
             [
-                'name' => 'Dasar-Dasar Desain Komunikasi Visual',
+                'name' => 'Pemeliharaan Mesin Sepeda Motor',
                 'category' => 'Kejuruan Produktif',
                 'department_id' => $department->id,
                 'target_grade' => '10',
@@ -85,48 +84,54 @@ class LmsDemoSeeder extends Seeder
             ]
         );
 
-        $fotografi = Subject::query()->firstOrCreate(
-            ['code' => 'FTO'],
+        $bin = Subject::query()->updateOrCreate(
+            ['code' => 'BIN'],
             [
-                'name' => 'Fotografi',
-                'category' => 'Kejuruan Produktif',
-                'department_id' => $department->id,
-                'target_grade' => '10',
+                'name' => 'Bahasa Indonesia',
+                'category' => 'Muatan Umum',
+                'department_id' => null,
+                'target_grade' => 'all',
                 'hours_per_week' => 4,
-                'kkm' => 78,
+                'kkm' => 75,
             ]
         );
 
         $assignments = [
-            $ddkv->code => TeachingAssignment::query()->firstOrCreate(
+            $pmsm->code => TeachingAssignment::query()->updateOrCreate(
                 [
                     'academic_year_id' => $activeYear->id,
                     'rombel_id' => $rombel->id,
-                    'subject_id' => $ddkv->id,
-                    'teacher_id' => $guru->id,
+                    'subject_id' => $pmsm->id,
                 ],
-                ['hours_per_week' => 6, 'room' => 'Studio DKV 1']
+                [
+                    'teacher_id' => $guru->id,
+                    'hours_per_week' => 6,
+                    'room' => 'Bengkel TBSM 1',
+                ]
             ),
-            $fotografi->code => TeachingAssignment::query()->firstOrCreate(
+            $bin->code => TeachingAssignment::query()->updateOrCreate(
                 [
                     'academic_year_id' => $activeYear->id,
                     'rombel_id' => $rombel->id,
-                    'subject_id' => $fotografi->id,
-                    'teacher_id' => $guru->id,
+                    'subject_id' => $bin->id,
                 ],
-                ['hours_per_week' => 4, 'room' => 'Studio DKV 1']
+                [
+                    'teacher_id' => $guru->id,
+                    'hours_per_week' => 4,
+                    'room' => 'Ruang Teori 1',
+                ]
             ),
         ];
 
         $schedules = [
-            $ddkv->code => ['day' => 'Selasa', 'time_slot' => 'Jam 1 - 3 (07:15 - 09:30)', 'start_time' => '07:15:00', 'end_time' => '09:30:00'],
-            $fotografi->code => ['day' => 'Kamis', 'time_slot' => 'Jam 4 - 5 (09:45 - 11:15)', 'start_time' => '09:45:00', 'end_time' => '11:15:00'],
+            $pmsm->code => ['day' => 'Senin', 'time_slot' => 'Jam 1 - 3 (07:15 - 09:30)', 'start_time' => '07:15:00', 'end_time' => '09:30:00', 'room' => 'Bengkel TBSM 1'],
+            $bin->code => ['day' => 'Senin', 'time_slot' => 'Jam 7 - 8 (12:45 - 14:15)', 'start_time' => '12:45:00', 'end_time' => '14:15:00', 'room' => 'Ruang Teori 1'],
         ];
 
         foreach ($assignments as $code => $assignment) {
             $slot = $schedules[$code];
 
-            Schedule::query()->firstOrCreate(
+            Schedule::query()->updateOrCreate(
                 [
                     'teaching_assignment_id' => $assignment->id,
                     'day' => $slot['day'],
@@ -135,8 +140,8 @@ class LmsDemoSeeder extends Seeder
                 [
                     'start_time' => $slot['start_time'],
                     'end_time' => $slot['end_time'],
-                    'room' => 'Studio DKV 1',
-                    'status' => 'Aktif',
+                    'room' => $slot['room'],
+                    'status' => 'Terjadwal',
                 ]
             );
         }
@@ -208,7 +213,7 @@ class LmsDemoSeeder extends Seeder
                 ],
                 [
                     'rombel_id' => $rombel->id,
-                    'note' => 'Pendampingan adaptasi pembelajaran di rombel DKV.',
+                    'note' => 'Pendampingan adaptasi pembelajaran di rombel TBSM.',
                     'action' => 'Diberikan jadwal belajar tambahan dan pemantauan mingguan.',
                     'recorded_by' => $wali->id,
                 ]
@@ -216,7 +221,7 @@ class LmsDemoSeeder extends Seeder
         }
 
         foreach ($assignments as $assignment) {
-            TeacherJournal::query()->firstOrCreate(
+            TeacherJournal::query()->updateOrCreate(
                 [
                     'teacher_id' => $guru->id,
                     'teaching_assignment_id' => $assignment->id,
@@ -231,7 +236,6 @@ class LmsDemoSeeder extends Seeder
                 ]
             );
         }
-
     }
 
     /**

@@ -32,137 +32,37 @@ class DashboardController extends Controller
         DashboardDataService $dataService,
     ): Response {
         $user = $request->user();
-        $userRoleKey = $user ? $user->getRoleKey() : 'siswa';
+        $availableRoles = $user?->availableRoleKeys() ?? [];
+        $defaultRole = $user?->defaultRoleKey() ?? 'siswa';
 
-        // Allow role switching/preview if provided in request query, default to authenticated user role
-        $simulatedRole = $request->query('role', $userRoleKey);
+        $requestedRole = $request->query('role');
+        $simulatedRole = is_string($requestedRole) && in_array($requestedRole, $availableRoles, true)
+            ? $requestedRole
+            : $defaultRole;
 
-        $roles = [
-            'siswa' => [
-                'id' => 'siswa',
-                'label' => 'Siswa',
-                'badge' => 'XII RPL 1',
-                'userName' => $user && $user->getRoleKey() === 'siswa' ? $user->name : 'Nadia Putri',
-                'userSub' => $user && $user->getRoleKey() === 'siswa' ? 'NISN: '.$user->username.' • Rekayasa Perangkat Lunak' : 'NISN: 008492104 • Rekayasa Perangkat Lunak',
-                'avatar' => 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-                'heroStyle' => 'hero-sage',
-                'focusNote' => 'Akses sesi aktif, unduh modul belajar, dan kumpul tugas.',
-                'tabs' => [
-                    ['id' => 'home', 'label' => 'Home', 'icon' => 'home'],
-                    ['id' => 'mapel', 'label' => 'Mapel', 'icon' => 'book'],
-                    ['id' => 'tugas', 'label' => 'Tugas', 'icon' => 'task'],
-                ],
-            ],
-            'guru' => [
-                'id' => 'guru',
-                'label' => 'Guru Mapel',
-                'badge' => 'Produktif RPL',
-                'userName' => $user && $user->getRoleKey() === 'guru' ? $user->name : 'Budi Santoso, S.Kom',
-                'userSub' => $user && $user->getRoleKey() === 'guru' ? 'NIP: '.$user->username.' • Pengampu RPL' : 'NIP: 19880412 201504 1 002 • Pengampu RPL',
-                'avatar' => 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
-                'heroStyle' => 'hero-blossom',
-                'focusNote' => 'Kelola modul pembelajaran, kunci/buka bab materi, & nilai tugas cepat.',
-                'tabs' => [
-                    ['id' => 'home', 'label' => 'Dashboard', 'icon' => 'home'],
-                    ['id' => 'mapel', 'label' => 'Kelas & Mapel', 'icon' => 'book'],
-                    ['id' => 'rekapNilai', 'label' => 'Rekap Nilai', 'icon' => 'chart'],
-                ],
-            ],
-            'wali_kelas' => [
-                'id' => 'wali_kelas',
-                'label' => 'Wali Kelas',
-                'badge' => 'Wali X DKV 1',
-                'userName' => $user && $user->getRoleKey() === 'wali_kelas' ? $user->name : 'Siti Rahma, M.Pd',
-                'userSub' => 'Pembina Rombel X DKV 1 • 36 Siswa',
-                'avatar' => 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80',
-                'heroStyle' => 'hero-sky',
-                'focusNote' => 'Early warning siswa bermasalah, presensi perwalian, & leger nilai rombel.',
-                'tabs' => [
-                    ['id' => 'home', 'label' => 'Dashboard', 'icon' => 'home'],
-                    ['id' => 'presensiPagi', 'label' => 'Presensi Pagi', 'icon' => 'clock'],
-                    ['id' => 'siswaPerwalian', 'label' => 'Data Siswa', 'icon' => 'user'],
-                    ['id' => 'rekapNilai', 'label' => 'Rekap Nilai', 'icon' => 'chart'],
-                ],
-            ],
-            'kepsek' => [
-                'id' => 'kepsek',
-                'label' => 'Kepala Sekolah',
-                'badge' => 'Eksekutif',
-                'userName' => $user && $user->getRoleKey() === 'kepsek' ? $user->name : 'Drs. Hendra Wijaya',
-                'userSub' => 'Kepala SMKN 1 Nusantara',
-                'avatar' => 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=150&auto=format&fit=crop&q=80',
-                'heroStyle' => 'hero-amber',
-                'focusNote' => 'Pantauan makro KBM harian, rekapitulasi kehadiran siswa, dan supervisi kinerja guru.',
-                'tabs' => [
-                    ['id' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'home'],
-                    ['id' => 'kbm', 'label' => 'KBM & Siswa', 'icon' => 'book'],
-                    ['id' => 'kinerja', 'label' => 'Kinerja Guru', 'icon' => 'user'],
-                ],
-            ],
-            'admin' => [
-                'id' => 'admin',
-                'label' => 'Administrator',
-                'badge' => 'Administrator',
-                'userName' => $user && $user->getRoleKey() === 'admin' ? $user->name : 'Administrator Utama',
-                'userSub' => 'Pengelola Sistem & Akademik Sekolah',
-                'avatar' => 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150&auto=format&fit=crop&q=80',
-                'heroStyle' => 'hero-lavender',
-                'focusNote' => 'Kelola data sekolah, akun, penugasan guru, dan jadwal pelajaran.',
-                'sections' => [
-                    [
-                        'title' => 'Ringkasan',
-                        'tabs' => [
-                            ['id' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'home'],
-                        ],
-                    ],
-                    [
-                        'title' => 'Data Sekolah',
-                        'tabs' => [
-                            ['id' => 'tahunajaran', 'label' => 'Tahun Ajaran', 'icon' => 'clock'],
-                            ['id' => 'jurusan', 'label' => 'Program Keahlian', 'icon' => 'folder'],
-                            ['id' => 'pengguna', 'label' => 'Pengguna & Akun', 'icon' => 'user'],
-                            ['id' => 'matapelajaran', 'label' => 'Mata Pelajaran', 'icon' => 'task'],
-                            ['id' => 'rombel', 'label' => 'Rombel / Kelas', 'icon' => 'book'],
-                        ],
-                    ],
-                    [
-                        'title' => 'Penugasan & Jadwal',
-                        'tabs' => [
-                            ['id' => 'plottingguru', 'label' => 'Penugasan Guru & Mata Pelajaran', 'icon' => 'user'],
-                            ['id' => 'walikelas', 'label' => 'Wali Kelas', 'icon' => 'shield'],
-                            ['id' => 'jadwalpelajaran', 'label' => 'Jadwal Pelajaran', 'icon' => 'calendar'],
-                        ],
-                    ],
-                ],
-                'tabs' => [
-                    ['id' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'home'],
-                    ['id' => 'tahunajaran', 'label' => 'Tahun Ajaran', 'icon' => 'clock'],
-                    ['id' => 'jurusan', 'label' => 'Program Keahlian', 'icon' => 'folder'],
-                    ['id' => 'pengguna', 'label' => 'Pengguna & Akun', 'icon' => 'user'],
-                    ['id' => 'matapelajaran', 'label' => 'Mata Pelajaran', 'icon' => 'task'],
-                    ['id' => 'rombel', 'label' => 'Rombel / Kelas', 'icon' => 'book'],
-                    ['id' => 'plottingguru', 'label' => 'Penugasan Guru & Mata Pelajaran', 'icon' => 'user'],
-                    ['id' => 'walikelas', 'label' => 'Wali Kelas', 'icon' => 'shield'],
-                    ['id' => 'jadwalpelajaran', 'label' => 'Jadwal Pelajaran', 'icon' => 'calendar'],
-                ],
-            ],
-        ];
+        $allRoles = $this->buildRoleDefinitions($user);
+        $roles = $user?->isAdmin()
+            ? $allRoles
+            : array_intersect_key($allRoles, array_flip($availableRoles));
 
         if (! isset($roles[$simulatedRole])) {
-            $simulatedRole = $userRoleKey;
+            $simulatedRole = array_key_first($roles) ?? $defaultRole;
         }
-
         $days = $calendarService->getWeekDays();
         $calendarEvents = $calendarService->getCombinedEvents((int) Carbon::now()->year);
-        $lmsData = $dataService->build($user, $simulatedRole, [
+        $context = $user?->isAdmin() ? [
             'user_id' => $request->integer('user') ?: null,
             'rombel_id' => $request->integer('rombel') ?: null,
-        ]);
+        ] : [];
+        $lmsData = $dataService->build($user, $simulatedRole, $context);
 
-        $canManageMaterials = $user !== null && ($user->isTeacher() || $user->isAdmin());
+        $accessibleAssignmentIds = collect($lmsData['teaching_assignments'] ?? [])->pluck('id')->all();
+        $canManageMaterials = $user !== null
+            && ($user->isAdmin() || ($user->isTeacher() && $simulatedRole === 'guru'));
 
         $materials = Material::query()
             ->with(['files' => fn ($query) => $query->orderBy('sort_order')->orderBy('id')])
+            ->whereHas('meeting', fn ($query) => $query->whereIn('teaching_assignment_id', $accessibleAssignmentIds))
             ->when(! $canManageMaterials, fn ($query) => $query->where('is_published', true))
             ->orderBy('sort_order')
             ->latest()
@@ -170,12 +70,14 @@ class DashboardController extends Controller
             ->get();
 
         $meetingVideos = MeetingVideo::query()
+            ->whereHas('meeting', fn ($query) => $query->whereIn('teaching_assignment_id', $accessibleAssignmentIds))
             ->when(! $canManageMaterials, fn ($query) => $query->where('is_published', true))
             ->orderBy('sort_order')
             ->get();
 
         $assignmentsData = Assignment::query()
             ->with(['files', 'submissions.files', 'submissions.student'])
+            ->whereHas('meeting', fn ($query) => $query->whereIn('teaching_assignment_id', $accessibleAssignmentIds))
             ->when(! $canManageMaterials, fn ($query) => $query->where('is_published', true))
             ->orderBy('sort_order')
             ->get();
@@ -229,6 +131,157 @@ class DashboardController extends Controller
                 'allowed_extensions' => config('materials.allowed_extensions'),
             ],
         ]);
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function buildRoleDefinitions(?User $user): array
+    {
+        $roleKey = $user?->getRoleKey();
+        $activeRombel = $user?->isStudent()
+            ? $user->rombels()
+                ->wherePivot('enrollment_status', 'active')
+                ->with('department:id,code,name')
+                ->orderByDesc('rombels.id')
+                ->first()
+            : null;
+        $homeroomRombel = $user?->isTeacher()
+            ? $user->homeroomRombels()
+                ->with('department:id,code,name')
+                ->withCount('students')
+                ->orderByDesc('academic_year_id')
+                ->orderByDesc('id')
+                ->first()
+            : null;
+        $firstSubject = $user?->isTeacher()
+            ? $user->teachingAssignments()->with('subject:id,name')->orderBy('id')->first()?->subject
+            : null;
+
+        $studentDepartment = $activeRombel?->department?->name;
+        $studentName = $roleKey === 'siswa' ? $user->name : 'Pratinjau Siswa';
+        $studentUsername = $roleKey === 'siswa' ? $user->username : null;
+
+        $guruName = $roleKey === 'guru' ? $user->name : 'Pratinjau Guru Mapel';
+        $guruUsername = $roleKey === 'guru' ? $user->username : null;
+
+        $waliName = $user !== null && ($roleKey === 'guru' || $homeroomRombel !== null)
+            ? $user->name
+            : 'Pratinjau Wali Kelas';
+        $waliSub = $homeroomRombel !== null
+            ? 'Pembina Rombel '.$homeroomRombel->name.' - '.$homeroomRombel->students_count.' Siswa'
+            : 'Belum ditetapkan sebagai wali kelas';
+
+        return [
+            'siswa' => [
+                'id' => 'siswa',
+                'label' => 'Siswa',
+                'badge' => $activeRombel?->name ?? 'Belum ada rombel',
+                'userName' => $studentName,
+                'userSub' => 'NISN: '.($studentUsername ?? '-').' - '.($studentDepartment ?? 'Jurusan belum ditentukan'),
+                'avatar' => 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+                'heroStyle' => 'hero-sage',
+                'focusNote' => 'Akses sesi aktif, unduh modul belajar, dan kumpul tugas.',
+                'tabs' => [
+                    ['id' => 'home', 'label' => 'Home', 'icon' => 'home'],
+                    ['id' => 'mapel', 'label' => 'Mapel', 'icon' => 'book'],
+                    ['id' => 'tugas', 'label' => 'Tugas', 'icon' => 'task'],
+                ],
+            ],
+            'guru' => [
+                'id' => 'guru',
+                'label' => 'Guru Mapel',
+                'badge' => $firstSubject?->name ?? 'Guru Mapel',
+                'userName' => $guruName,
+                'userSub' => 'NIP: '.($guruUsername ?? '-').' - '.($firstSubject ? 'Pengampu '.$firstSubject->name : 'Pengampu mapel'),
+                'avatar' => 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
+                'heroStyle' => 'hero-blossom',
+                'focusNote' => 'Kelola modul pembelajaran, kunci/buka bab materi, & nilai tugas cepat.',
+                'tabs' => [
+                    ['id' => 'home', 'label' => 'Dashboard', 'icon' => 'home'],
+                    ['id' => 'mapel', 'label' => 'Kelas & Mapel', 'icon' => 'book'],
+                    ['id' => 'rekapNilai', 'label' => 'Rekap Nilai', 'icon' => 'chart'],
+                ],
+            ],
+            'wali_kelas' => [
+                'id' => 'wali_kelas',
+                'label' => 'Wali Kelas',
+                'badge' => $homeroomRombel !== null ? 'Wali '.$homeroomRombel->name : 'Wali Kelas',
+                'userName' => $waliName,
+                'userSub' => $waliSub,
+                'avatar' => 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80',
+                'heroStyle' => 'hero-sky',
+                'focusNote' => 'Early warning siswa bermasalah, presensi perwalian, & leger nilai rombel.',
+                'tabs' => [
+                    ['id' => 'home', 'label' => 'Dashboard', 'icon' => 'home'],
+                    ['id' => 'presensiPagi', 'label' => 'Presensi Pagi', 'icon' => 'clock'],
+                    ['id' => 'siswaPerwalian', 'label' => 'Data Siswa', 'icon' => 'user'],
+                    ['id' => 'rekapNilai', 'label' => 'Rekap Nilai', 'icon' => 'chart'],
+                ],
+            ],
+            'kepsek' => [
+                'id' => 'kepsek',
+                'label' => 'Kepala Sekolah',
+                'badge' => 'Eksekutif',
+                'userName' => $roleKey === 'kepsek' ? $user->name : 'Pratinjau Kepala Sekolah',
+                'userSub' => 'Kepala Sekolah',
+                'avatar' => 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=150&auto=format&fit=crop&q=80',
+                'heroStyle' => 'hero-amber',
+                'focusNote' => 'Pantauan makro KBM harian, rekapitulasi kehadiran siswa, dan supervisi kinerja guru.',
+                'tabs' => [
+                    ['id' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'home'],
+                    ['id' => 'kbm', 'label' => 'KBM & Siswa', 'icon' => 'book'],
+                    ['id' => 'kinerja', 'label' => 'Kinerja Guru', 'icon' => 'user'],
+                ],
+            ],
+            'admin' => [
+                'id' => 'admin',
+                'label' => 'Administrator',
+                'badge' => 'Administrator',
+                'userName' => $roleKey === 'admin' ? $user->name : 'Administrator Utama',
+                'userSub' => 'Pengelola Sistem & Akademik Sekolah',
+                'avatar' => 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150&auto=format&fit=crop&q=80',
+                'heroStyle' => 'hero-lavender',
+                'focusNote' => 'Kelola data sekolah, akun, penugasan guru, dan jadwal pelajaran.',
+                'sections' => [
+                    [
+                        'title' => 'Ringkasan',
+                        'tabs' => [
+                            ['id' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'home'],
+                        ],
+                    ],
+                    [
+                        'title' => 'Data Sekolah',
+                        'tabs' => [
+                            ['id' => 'tahunajaran', 'label' => 'Tahun Ajaran', 'icon' => 'clock'],
+                            ['id' => 'jurusan', 'label' => 'Program Keahlian', 'icon' => 'folder'],
+                            ['id' => 'pengguna', 'label' => 'Pengguna & Akun', 'icon' => 'user'],
+                            ['id' => 'matapelajaran', 'label' => 'Mata Pelajaran', 'icon' => 'task'],
+                            ['id' => 'rombel', 'label' => 'Rombel / Kelas', 'icon' => 'book'],
+                        ],
+                    ],
+                    [
+                        'title' => 'Penugasan & Jadwal',
+                        'tabs' => [
+                            ['id' => 'plottingguru', 'label' => 'Penugasan Guru & Mata Pelajaran', 'icon' => 'user'],
+                            ['id' => 'walikelas', 'label' => 'Wali Kelas', 'icon' => 'shield'],
+                            ['id' => 'jadwalpelajaran', 'label' => 'Jadwal Pelajaran', 'icon' => 'calendar'],
+                        ],
+                    ],
+                ],
+                'tabs' => [
+                    ['id' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'home'],
+                    ['id' => 'tahunajaran', 'label' => 'Tahun Ajaran', 'icon' => 'clock'],
+                    ['id' => 'jurusan', 'label' => 'Program Keahlian', 'icon' => 'folder'],
+                    ['id' => 'pengguna', 'label' => 'Pengguna & Akun', 'icon' => 'user'],
+                    ['id' => 'matapelajaran', 'label' => 'Mata Pelajaran', 'icon' => 'task'],
+                    ['id' => 'rombel', 'label' => 'Rombel / Kelas', 'icon' => 'book'],
+                    ['id' => 'plottingguru', 'label' => 'Penugasan Guru & Mata Pelajaran', 'icon' => 'user'],
+                    ['id' => 'walikelas', 'label' => 'Wali Kelas', 'icon' => 'shield'],
+                    ['id' => 'jadwalpelajaran', 'label' => 'Jadwal Pelajaran', 'icon' => 'calendar'],
+                ],
+            ],
+        ];
     }
 
     /**
@@ -308,7 +361,7 @@ class DashboardController extends Controller
             $mapelKey = Str::lower($subject?->code ?? "ta-{$ta->id}");
 
             $scheduleText = $ta->schedules->isNotEmpty()
-                ? $ta->schedules->map(fn ($s): string => "{$s->day}, {$s->time_slot}")->implode(' • ')
+                ? $ta->schedules->map(fn ($s): string => "{$s->day}, {$s->time_slot}")->implode(' - ')
                 : 'Jadwal belum diatur';
 
             $students = $rombel?->students ?? collect();

@@ -63,24 +63,19 @@ class LoginRequest extends FormRequest
             ->orWhere('email', $login)
             ->first();
 
-        // 2. Convenience aliases for testing & quick access
-        if (! $user) {
-            $normalized = strtolower($login);
-            $user = match ($normalized) {
-                'siswa', 'student', '008492104' => User::whereIn('role', ['siswa', 'student'])->first(),
-                'guru', 'teacher', '198804122015041002' => User::whereIn('role', ['guru', 'teacher'])->first(),
-                'wali', 'wali_kelas', 'wali.xdkv1@smk.sch.id' => User::whereIn('role', ['wali', 'wali_kelas'])->first(),
-                'kepsek', 'principal', 'kepsek@smk.sch.id' => User::whereIn('role', ['kepsek', 'principal'])->first(),
-                'admin', 'admin@smk.sch.id' => User::where('role', 'admin')->first(),
-                default => null,
-            };
-        }
-
         if (! $user || ! $user->hasSupportedRole() || ! Hash::check($password, $user->password)) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
                 'username' => trans('auth.failed'),
+            ]);
+        }
+
+        if (! $user->is_active) {
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'username' => 'Akun Anda dinonaktifkan. Hubungi administrator sekolah.',
             ]);
         }
 

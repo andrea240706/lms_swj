@@ -30,7 +30,7 @@ export function downloadExcel(filename, title, headers, rows) {
     </head>
     <body>
         <div class="title">${title}</div>
-        <div class="meta">SMKN 1 NUSANTARA • Tahun Ajaran 2026/2027 Ganjil • Tanggal Cetak: ${new Date().toLocaleDateString('id-ID')}</div>
+        <div class="meta">SMK SRIWIJAYA 3 • Tahun Ajaran 2026/2027 Ganjil • Tanggal Cetak: ${new Date().toLocaleDateString('id-ID')}</div>
         <table>
             <thead>
                 <tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr>
@@ -88,8 +88,8 @@ export function downloadPDF(title, subtitle, headers, rows, summaryNotes = []) {
         </div>
         <div class="header-kop">
             <div>
-                <div class="school-name">SMK NEGERI 1 NUSANTARA</div>
-                <div class="school-sub">Akreditasi A • Bidang Keahlian: Teknologi Informasi, Seni Kreatif, & Bisnis Manajemen</div>
+                <div class="school-name">SMK SRIWIJAYA 3</div>
+                <div class="school-sub">Akreditasi A • Bidang Keahlian: Teknik dan Bisnis Sepeda Motor & Perbankan Syariah</div>
             </div>
             <div style="text-align: right; font-size: 9pt; color: #4a5568;">
                 <div>Tahun Ajaran 2026/2027 • Ganjil</div>
@@ -121,7 +121,7 @@ export function downloadPDF(title, subtitle, headers, rows, summaryNotes = []) {
             </div>
             <div class="sig-block">
                 <div>Kota Bandung, ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
-                <div>Kepala Sekolah SMKN 1 Nusantara</div>
+                <div>Kepala Sekolah SMK Sriwijaya 3</div>
                 <div class="sig-space"></div>
                 <div class="sig-name">Drs. Hendra Wijaya</div>
                 <div>NIP. 19680315 199403 1 004</div>

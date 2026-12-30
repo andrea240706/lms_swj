@@ -1,4 +1,4 @@
-import { computed, reactive, ref } from 'vue';
+import { computed, ref } from 'vue';
 import {
     initialUsersList,
     masterJurusan,
@@ -77,7 +77,7 @@ const recentActivities = ref([]);
 // 3. DATA SISWA & PERWALIAN (Wali Kelas <-> Siswa <-> Kepsek)
 const waliKelasStudents = ref(JSON.parse(JSON.stringify(daftarSiswaPerwalian)));
 
-// Hitung presensi agregat siswa X DKV 1 dari Wali Kelas
+// Hitung presensi agregat siswa X TBSM A dari Wali Kelas
 const waliKelasPresensiCounts = computed(() => {
     const counts = { Hadir: 0, Sakit: 0, Izin: 0, Alpa: 0, Terlambat: 0 };
     waliKelasStudents.value.forEach((s) => {
@@ -123,43 +123,6 @@ const updateStudentPresensi = (studentId, status, keterangan = '') => {
         kepsekOverviewData.siswaHadirCount = totalHadirSemua;
         kepsekOverviewData.siswaHadirPct = `${((totalHadirSemua / kepsekOverviewData.totalSiswa) * 100).toFixed(1)}%`;
     }
-};
-
-// 4. PENUGASAN, TUGAS & NILAI (Siswa <-> Guru <-> Wali Kelas Leger)
-const assignments = ref([]);
-
-// Siswa mengumpulkan tugas -> Update status tugas & antrean guru
-const submitStudentAssignment = (assignmentId) => {
-    const target = assignments.value.find((a) => a.id === assignmentId);
-    if (target) {
-        target.status = 'Menunggu Penilaian Guru';
-    }
-};
-
-// Guru menilai tugas -> Update nilai siswa & sinkron ke Leger Nilai Wali Kelas
-const gradeStudentAssignment = (assignmentId, score, feedback = '') => {
-    const target = assignments.value.find((a) => a.id === assignmentId);
-    if (target) {
-        target.score = Number(score);
-        target.feedback = feedback;
-        target.status = 'Dinilai';
-
-        // Sinkronisasi otomatis ke Leger Nilai Wali Kelas
-        // Cari siswa pertama di perwalian untuk refleksi live
-        if (waliKelasStudents.value.length > 0 && target.mapelCode) {
-            const firstStudent = waliKelasStudents.value[0];
-            if (firstStudent.grades && firstStudent.grades[target.mapelCode] !== undefined) {
-                firstStudent.grades[target.mapelCode] = Number(score);
-            }
-        }
-    }
-};
-
-// 5. KUNCI MATERI GURU (Guru -> Siswa)
-const materialsLock = reactive({ 1: false, 2: false, 3: true, 4: true });
-
-const toggleMaterialLock = (meetingId) => {
-    materialsLock[meetingId] = !materialsLock[meetingId];
 };
 
 // 6. SUPERVISI GURU & JURNAL (Guru -> Kepsek)
@@ -241,15 +204,6 @@ export const useLmsStore = () => {
         waliKelasPresensiCounts,
         updateStudentPresensi,
         rombelInfo,
-
-        // Siswa & Guru (Tugas & Nilai)
-        assignments,
-        submitStudentAssignment,
-        gradeStudentAssignment,
-
-        // Kunci Materi
-        materialsLock,
-        toggleMaterialLock,
 
         // Kepsek
         teacherList,

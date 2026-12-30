@@ -17,7 +17,17 @@ class RoleMiddleware
     {
         $user = $request->user();
 
-        if (! $user || (! empty($roles) && ! in_array($user->role, $roles, true))) {
+        if ($user === null) {
+            abort(403, 'Anda tidak memiliki hak akses untuk halaman ini.');
+        }
+
+        if ($roles === []) {
+            return $next($request);
+        }
+
+        $allowed = array_intersect($roles, $user->availableRoleKeys());
+
+        if ($allowed === []) {
             abort(403, 'Anda tidak memiliki hak akses untuk halaman ini.');
         }
 

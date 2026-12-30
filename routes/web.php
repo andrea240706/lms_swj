@@ -56,7 +56,7 @@ Route::middleware('auth')->group(function () {
         ->name('submissions.files.download');
 });
 
-Route::middleware(['auth', 'verified', 'role:guru,teacher,admin'])
+Route::middleware(['auth', 'verified', 'role:guru,admin'])
     ->prefix('guru')
     ->name('guru.')
     ->group(function () {
@@ -138,7 +138,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])
         Route::patch('/wali-kelas', [AdminHomeroomController::class, 'update'])->name('homeroom.update');
     });
 
-Route::middleware(['auth', 'verified', 'role:guru,teacher,wali_kelas,wali,admin'])
+Route::middleware(['auth', 'verified', 'role:wali_kelas,admin'])
     ->prefix('wali')
     ->name('wali.')
     ->group(function () {

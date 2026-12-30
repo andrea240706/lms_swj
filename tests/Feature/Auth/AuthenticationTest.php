@@ -54,6 +54,29 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_inactive_users_cannot_authenticate(): void
+    {
+        $user = User::factory()->create(['is_active' => false]);
+
+        $this->post('/login', [
+            'username' => $user->email,
+            'password' => 'password',
+        ])->assertSessionHasErrors('username');
+
+        $this->assertGuest();
+    }
+
+    public function test_inactive_authenticated_users_are_logged_out_from_dashboard(): void
+    {
+        $user = User::factory()->create(['is_active' => false]);
+
+        $this->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertRedirect(route('login'));
+
+        $this->assertGuest();
+    }
+
     public function test_users_can_logout(): void
     {
         $user = User::factory()->create();
@@ -71,7 +94,7 @@ class AuthenticationTest extends TestCase
         $roleCredentials = [
             'siswa' => '008492104',
             'guru' => '198804122015041002',
-            'wali' => 'wali.xdkv1@smk.sch.id',
+            'wali' => 'wali@smk.sch.id',
             'kepsek' => 'kepsek@smk.sch.id',
             'admin' => 'admin@smk.sch.id',
         ];

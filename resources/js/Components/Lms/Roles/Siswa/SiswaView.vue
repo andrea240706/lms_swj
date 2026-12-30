@@ -40,10 +40,6 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
-    materialsLock: {
-        type: Object,
-        default: () => ({ 1: false, 2: false, 3: true, 4: true }),
-    },
     isSidebarCollapsed: {
         type: Boolean,
         default: false,
@@ -53,8 +49,6 @@ const props = defineProps({
 const emit = defineEmits([
     'selectTab',
     'selectDay',
-    'openLessonSheet',
-    'openUploadModal',
     'openMenu',
     'openProfile',
     'openSettings',
@@ -377,7 +371,7 @@ const assignmentStatusColor = (status) => {
                                 <div
                                     v-for="s in currentSchedule"
                                     :key="s.id"
-                                    @click="$emit('openLessonSheet', s.name, s.name)"
+                                    @click="$emit('selectTab', 'mapel')"
                                     class="bg-white rounded-[24px] p-4 border border-[#ECEAE4] soft-shadow cursor-pointer hover:border-charcoal/25 active:scale-[0.99] transition-all flex items-center gap-3.5 group"
                                 >
                                     <div class="w-10 h-10 rounded-2xl bg-charcoal/10 flex items-center justify-center shrink-0">
@@ -531,7 +525,6 @@ const assignmentStatusColor = (status) => {
                 v-else-if="activeTab === 'mapel'"
                 key="mapel"
                 :role="role"
-                :materialsLock="materialsLock"
                 :isSidebarCollapsed="isSidebarCollapsed"
                 @openMenu="$emit('openMenu')"
                 @openProfile="$emit('openProfile')"
@@ -566,7 +559,7 @@ const assignmentStatusColor = (status) => {
                             <div
                                 v-for="a in assignments"
                                 :key="a.id"
-                                @click="$emit('openUploadModal', a.id)"
+                                @click="$emit('selectTab', 'mapel')"
                                 class="bg-white rounded-[24px] p-4 border border-[#ECEAE4] soft-shadow cursor-pointer hover:border-charcoal/30 active:scale-[0.99] transition-all"
                             >
                                 <div class="flex items-start justify-between gap-3 mb-3">

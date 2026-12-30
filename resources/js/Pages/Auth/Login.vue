@@ -44,7 +44,7 @@ const setQuickAccount = (role) => {
     } else if (role === 'guru') {
         form.username = '198804122015041002';
     } else if (role === 'wali') {
-        form.username = 'wali.xdkv1@smk.sch.id';
+        form.username = 'wali@smk.sch.id';
     } else if (role === 'kepsek') {
         form.username = 'kepsek@smk.sch.id';
     } else if (role === 'admin') {
