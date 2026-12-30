@@ -20,18 +20,9 @@ use App\Http\Controllers\MeetingVideoController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Wali\AttendanceController as WaliAttendanceController;
 use App\Http\Controllers\Wali\CounselingLogController as WaliCounselingLogController;
-use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
-Route::get('/', function () {
-    return Inertia::render('Welcome', [
-        'canLogin' => Route::has('login'),
-        'canRegister' => Route::has('register'),
-        'laravelVersion' => Application::VERSION,
-        'phpVersion' => PHP_VERSION,
-    ]);
-});
+Route::redirect('/', '/login');
 
 Route::get('/api/kalender-pendidikan', [AcademicCalendarController::class, 'index'])
     ->name('api.kalender-pendidikan');
