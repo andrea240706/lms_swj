@@ -88,12 +88,6 @@ const backToMeetingList = () => {
 };
 
 // ===== HELPERS =====
-const openMaterialFile = (file) => {
-    if (file?.download_url) {
-        window.location.href = file.download_url;
-    }
-};
-
 const fileTone = (extension) => {
     const value = String(extension ?? '').toLowerCase();
 
@@ -646,26 +640,33 @@ const submitHomework = async () => {
                                                 </a>
                                             </div>
 
-                                            <div v-if="activity.data.files?.length" class="mt-2.5 flex flex-wrap gap-2">
-                                                <button
+                                            <div
+                                                v-if="activity.data.files?.length || (activity.data.files_count ?? 0) > 0"
+                                                class="mt-3 space-y-2 border-t border-[#ECEAE4] pt-3"
+                                            >
+                                                <p class="text-[10px] font-extrabold uppercase tracking-wide text-subtext">Berkas materi</p>
+                                                <a
                                                     v-for="file in activity.data.files"
                                                     :key="file.id"
-                                                    type="button"
-                                                    @click="openMaterialFile(file)"
-                                                    class="flex items-center gap-2 rounded-xl bg-white border border-[#ECEAE4] px-3 py-2 text-left hover:border-charcoal/40 active:scale-[0.99] transition-all cursor-pointer shadow-2xs"
+                                                    :href="file.download_url"
+                                                    :download="file.original_name"
+                                                    class="flex w-full items-center gap-3 rounded-xl bg-white border border-[#ECEAE4] px-3 py-2.5 text-left hover:border-charcoal/40 hover:bg-canvas/50 transition-colors shadow-2xs"
                                                 >
                                                     <span
-                                                        class="w-7 h-7 rounded-lg flex items-center justify-center font-black text-[9px] shrink-0"
+                                                        class="w-8 h-8 rounded-lg flex items-center justify-center font-black text-[9px] shrink-0"
                                                         :class="fileTone(file.extension)"
                                                     >
                                                         {{ file.extension }}
                                                     </span>
-                                                    <span class="min-w-0 max-w-[220px]">
-                                                        <span class="block text-xs font-bold text-charcoal truncate">{{ file.original_name }}</span>
+                                                    <span class="min-w-0 flex-1">
+                                                        <span class="block text-xs font-bold text-charcoal break-all">{{ file.original_name }}</span>
                                                         <span class="block text-[10px] text-subtext">{{ file.human_size }}</span>
                                                     </span>
-                                                    <LmsIcon name="download" className="w-3.5 h-3.5 text-charcoal shrink-0 ml-1" />
-                                                </button>
+                                                    <span class="flex items-center gap-1 text-[10px] font-bold text-sky-dark shrink-0">
+                                                        <LmsIcon name="download" className="w-3.5 h-3.5" />
+                                                        Unduh
+                                                    </span>
+                                                </a>
                                             </div>
                                         </template>
                                     </div>
