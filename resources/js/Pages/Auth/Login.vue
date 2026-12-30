@@ -129,13 +129,10 @@ const submit = () => {
                             <div class="text-[11px] font-bold uppercase tracking-wider text-[#6E6E77]">Program Keahlian:</div>
                             <div class="flex flex-wrap gap-1.5">
                                 <span class="px-3 py-1 rounded-xl bg-white border border-[#ECEAE4] text-xs font-bold text-[#141416] shadow-2xs">
-                                    Rekayasa Perangkat Lunak
+                                    Teknik dan Bisnis Sepeda Motor
                                 </span>
                                 <span class="px-3 py-1 rounded-xl bg-white border border-[#ECEAE4] text-xs font-bold text-[#141416] shadow-2xs">
-                                    Teknik Komputer Jaringan
-                                </span>
-                                <span class="px-3 py-1 rounded-xl bg-white border border-[#ECEAE4] text-xs font-bold text-[#141416] shadow-2xs">
-                                    Desain Komunikasi Visual
+                                    Perbankan Syariah
                                 </span>
                             </div>
                         </div>
