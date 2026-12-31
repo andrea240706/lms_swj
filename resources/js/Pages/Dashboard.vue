@@ -44,6 +44,10 @@ const props = defineProps({
         type: Object,
         default: null,
     },
+    demoRoles: {
+        type: Array,
+        default: () => [],
+    },
     calendarEvents: {
         type: Object,
         default: () => ({}),
@@ -125,11 +129,34 @@ watch(currentRoleKey, (newRole) => {
     }
 });
 
+// Sync role & default tab when Inertia reloads Dashboard after switching demo account
+watch(
+    () => [props.initialRole, props.currentUser?.id],
+    ([newInitialRole]) => {
+        currentRoleKey.value = newInitialRole;
+        activeTab.value = props.roles[newInitialRole]?.tabs?.[0]?.id || 'home';
+    }
+);
+
 const currentRole = computed(() => {
     return props.roles[currentRoleKey.value] || props.roles.siswa;
 });
 
 const selectRole = (roleKey) => {
+    const hasDemoRole = props.demoRoles.some((item) => item.key === roleKey);
+
+    if (hasDemoRole) {
+        closeActionSheet();
+        router.post(
+            route('demo.switch-role'),
+            { role: roleKey },
+            {
+                preserveScroll: false,
+            }
+        );
+        return;
+    }
+
     if (props.roles[roleKey]) {
         currentRoleKey.value = roleKey;
     }
@@ -447,9 +474,11 @@ const adminPageTitle = computed(() => {
             :sheetType="actionSheet.type"
             :sheetData="actionSheet.data"
             :roles="roles"
+            :demoRoles="demoRoles"
             :activeRole="currentRoleKey"
             @close="closeActionSheet"
             @selectRole="selectRole"
+            @openRoleSwitcher="openActionSheet('role_switcher')"
             @openSettings="openActionSheet('settings', currentRole)"
             @logout="handleLogout"
         />

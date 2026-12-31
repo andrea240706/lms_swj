@@ -186,6 +186,18 @@ const useActiveAcademicYear = () => {
                     </button>
                 </div>
 
+                <!-- Quick Demo Role Switcher Button -->
+                <button
+                    v-if="$page.props.demoRoles?.length"
+                    type="button"
+                    @click="$emit('openMenu')"
+                    class="h-10 sm:h-11 px-3 sm:px-3.5 rounded-2xl bg-white border border-[#ECEAE4] flex items-center gap-2 text-xs font-extrabold text-charcoal soft-shadow hover:bg-canvas active:scale-95 transition-all cursor-pointer"
+                    title="Ganti Role Cepat (Demo)"
+                >
+                    <LmsIcon name="user" className="w-4 h-4 text-charcoal shrink-0" />
+                    <span class="hidden md:inline whitespace-nowrap">Ganti Role</span>
+                </button>
+
                 <!-- Notification Bell Button -->
                 <button
                     type="button"

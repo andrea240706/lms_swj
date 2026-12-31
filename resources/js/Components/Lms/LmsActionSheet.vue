@@ -18,6 +18,10 @@ defineProps({
         type: Object,
         default: () => ({}),
     },
+    demoRoles: {
+        type: Array,
+        default: () => [],
+    },
     activeRole: {
         type: String,
         default: 'siswa',
@@ -27,6 +31,7 @@ defineProps({
 defineEmits([
     'close',
     'selectRole',
+    'openRoleSwitcher',
     'openSettings',
     'logout',
 ]);
@@ -45,10 +50,51 @@ defineEmits([
         >
             <!-- 5. ROLE SWITCHER SHEET -->
             <div v-if="sheetType === 'role_switcher'">
-                <h3 class="text-base font-extrabold text-charcoal mb-3">
-                    Pindah Role Simulasi Cepat
+                <h3 class="text-base font-extrabold text-charcoal mb-1">
+                    Ganti Role Cepat (Demo)
                 </h3>
-                <div class="grid grid-cols-2 gap-2">
+                <p class="text-[11px] text-subtext mb-3.5">
+                    Langsung berpindah ke akun demo role lain tanpa keluar.
+                </p>
+                <div v-if="demoRoles.length > 0" class="space-y-2">
+                    <button
+                        v-for="r in demoRoles"
+                        :key="r.key"
+                        type="button"
+                        @click="$emit('selectRole', r.key)"
+                        class="w-full p-3 rounded-2xl border text-left cursor-pointer transition-all flex items-center justify-between gap-3"
+                        :class="
+                            activeRole === r.key
+                                ? 'bg-charcoal text-white border-charcoal shadow-xs'
+                                : 'bg-canvas text-charcoal border-[#E6E4DF] hover:border-charcoal/40 hover:bg-white'
+                        "
+                    >
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-extrabold">{{ r.label }}</span>
+                                <span
+                                    class="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                                    :class="activeRole === r.key ? 'bg-white/20 text-white' : 'bg-white border border-[#ECEAE4] text-subtext'"
+                                >
+                                    {{ r.badge }}
+                                </span>
+                            </div>
+                            <div
+                                class="text-[11px] mt-1 truncate"
+                                :class="activeRole === r.key ? 'text-white/80' : 'text-subtext'"
+                            >
+                                {{ r.name }} • {{ r.email }}
+                            </div>
+                        </div>
+                        <span
+                            class="text-[10px] font-bold shrink-0 px-2 py-1 rounded-full"
+                            :class="activeRole === r.key ? 'bg-[#B9E2A7] text-charcoal' : 'text-subtext'"
+                        >
+                            {{ activeRole === r.key ? 'Aktif' : 'Pilih →' }}
+                        </span>
+                    </button>
+                </div>
+                <div v-else class="grid grid-cols-2 gap-2">
                     <button
                         v-for="r in Object.values(roles)"
                         :key="r.id"
@@ -86,6 +132,15 @@ defineEmits([
                 </div>
 
                 <div class="mt-5 space-y-2">
+                    <button
+                        v-if="demoRoles.length > 0"
+                        type="button"
+                        @click="$emit('openRoleSwitcher')"
+                        class="w-full py-3 px-4 rounded-2xl bg-charcoal text-white font-bold text-xs hover:bg-black flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
+                    >
+                        <LmsIcon name="user" className="w-4 h-4 text-white" />
+                        <span>Ganti Role Cepat (Demo)</span>
+                    </button>
                     <button
                         type="button"
                         @click="$emit('openSettings')"

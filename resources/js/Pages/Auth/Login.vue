@@ -25,6 +25,7 @@ const form = useForm({
 
 const showPassword = ref(false);
 const showHelpModal = ref(false);
+const selectedQuickRole = ref('');
 
 const toggleShowPassword = () => {
     showPassword.value = !showPassword.value;
@@ -39,6 +40,8 @@ const goToOnboarding = () => {
 };
 
 const setQuickAccount = (role) => {
+    selectedQuickRole.value = role;
+    form.clearErrors();
     if (role === 'siswa') {
         form.username = '008492104';
     } else if (role === 'guru') {
@@ -296,11 +299,11 @@ const submit = () => {
                             <span class="text-[10px] text-[#A09E97]">Klik untuk isi otomatis</span>
                         </div>
                         <div class="grid grid-cols-5 gap-1.5">
-                            <button type="button" @click="setQuickAccount('siswa')" class="px-2 py-2 rounded-xl bg-[#FAF8F5] hover:bg-[#EBF2D5] border border-[#ECEAE4] text-[11px] font-bold text-[#141416] text-center transition-colors cursor-pointer">Siswa</button>
-                            <button type="button" @click="setQuickAccount('guru')" class="px-2 py-2 rounded-xl bg-[#FAF8F5] hover:bg-[#FBD2E0] border border-[#ECEAE4] text-[11px] font-bold text-[#141416] text-center transition-colors cursor-pointer">Guru</button>
-                            <button type="button" @click="setQuickAccount('wali')" class="px-2 py-2 rounded-xl bg-[#FAF8F5] hover:bg-[#D0E8F8] border border-[#ECEAE4] text-[11px] font-bold text-[#141416] text-center transition-colors cursor-pointer">Wali</button>
-                            <button type="button" @click="setQuickAccount('kepsek')" class="px-2 py-2 rounded-xl bg-[#FAF8F5] hover:bg-[#FDE4C3] border border-[#ECEAE4] text-[11px] font-bold text-[#141416] text-center transition-colors cursor-pointer">Kepsek</button>
-                            <button type="button" @click="setQuickAccount('admin')" class="px-2 py-2 rounded-xl bg-[#FAF8F5] hover:bg-[#E2D9F3] border border-[#ECEAE4] text-[11px] font-bold text-[#141416] text-center transition-colors cursor-pointer">Admin</button>
+                            <button type="button" @click="setQuickAccount('siswa')" :class="selectedQuickRole === 'siswa' ? 'bg-[#EBF2D5] border-[#141416] ring-1 ring-[#141416]' : 'bg-[#FAF8F5] hover:bg-[#EBF2D5] border-[#ECEAE4]'" class="px-2 py-2 rounded-xl border text-[11px] font-bold text-[#141416] text-center transition-colors cursor-pointer">Siswa</button>
+                            <button type="button" @click="setQuickAccount('guru')" :class="selectedQuickRole === 'guru' ? 'bg-[#FBD2E0] border-[#141416] ring-1 ring-[#141416]' : 'bg-[#FAF8F5] hover:bg-[#FBD2E0] border-[#ECEAE4]'" class="px-2 py-2 rounded-xl border text-[11px] font-bold text-[#141416] text-center transition-colors cursor-pointer">Guru</button>
+                            <button type="button" @click="setQuickAccount('wali')" :class="selectedQuickRole === 'wali' ? 'bg-[#D0E8F8] border-[#141416] ring-1 ring-[#141416]' : 'bg-[#FAF8F5] hover:bg-[#D0E8F8] border-[#ECEAE4]'" class="px-2 py-2 rounded-xl border text-[11px] font-bold text-[#141416] text-center transition-colors cursor-pointer">Wali</button>
+                            <button type="button" @click="setQuickAccount('kepsek')" :class="selectedQuickRole === 'kepsek' ? 'bg-[#FDE4C3] border-[#141416] ring-1 ring-[#141416]' : 'bg-[#FAF8F5] hover:bg-[#FDE4C3] border-[#ECEAE4]'" class="px-2 py-2 rounded-xl border text-[11px] font-bold text-[#141416] text-center transition-colors cursor-pointer">Kepsek</button>
+                            <button type="button" @click="setQuickAccount('admin')" :class="selectedQuickRole === 'admin' ? 'bg-[#E2D9F3] border-[#141416] ring-1 ring-[#141416]' : 'bg-[#FAF8F5] hover:bg-[#E2D9F3] border-[#ECEAE4]'" class="px-2 py-2 rounded-xl border text-[11px] font-bold text-[#141416] text-center transition-colors cursor-pointer">Admin</button>
                         </div>
                     </div>
 
@@ -565,11 +568,11 @@ const submit = () => {
                                 <span class="text-[10px] font-bold uppercase tracking-wider text-[#6E6E77]">Akun Uji Coba Cepat:</span>
                             </div>
                             <div class="grid grid-cols-5 gap-1.5">
-                                <button type="button" @click="setQuickAccount('siswa')" class="px-2 py-1.5 rounded-xl bg-white hover:bg-[#EBF2D5] border border-[#E6E4DF] text-[11px] font-bold text-[#141416] text-center transition-colors cursor-pointer">Siswa</button>
-                                <button type="button" @click="setQuickAccount('guru')" class="px-2 py-1.5 rounded-xl bg-white hover:bg-[#FBD2E0] border border-[#E6E4DF] text-[11px] font-bold text-[#141416] text-center transition-colors cursor-pointer">Guru</button>
-                                <button type="button" @click="setQuickAccount('wali')" class="px-2 py-1.5 rounded-xl bg-white hover:bg-[#D0E8F8] border border-[#E6E4DF] text-[11px] font-bold text-[#141416] text-center transition-colors cursor-pointer">Wali</button>
-                                <button type="button" @click="setQuickAccount('kepsek')" class="px-2 py-1.5 rounded-xl bg-white hover:bg-[#FDE4C3] border border-[#E6E4DF] text-[11px] font-bold text-[#141416] text-center transition-colors cursor-pointer">Kepsek</button>
-                                <button type="button" @click="setQuickAccount('admin')" class="px-2 py-1.5 rounded-xl bg-white hover:bg-[#E2D9F3] border border-[#E6E4DF] text-[11px] font-bold text-[#141416] text-center transition-colors cursor-pointer">Admin</button>
+                                <button type="button" @click="setQuickAccount('siswa')" :class="selectedQuickRole === 'siswa' ? 'bg-[#EBF2D5] border-[#141416] ring-1 ring-[#141416]' : 'bg-white hover:bg-[#EBF2D5] border-[#E6E4DF]'" class="px-2 py-1.5 rounded-xl border text-[11px] font-bold text-[#141416] text-center transition-colors cursor-pointer">Siswa</button>
+                                <button type="button" @click="setQuickAccount('guru')" :class="selectedQuickRole === 'guru' ? 'bg-[#FBD2E0] border-[#141416] ring-1 ring-[#141416]' : 'bg-white hover:bg-[#FBD2E0] border-[#E6E4DF]'" class="px-2 py-1.5 rounded-xl border text-[11px] font-bold text-[#141416] text-center transition-colors cursor-pointer">Guru</button>
+                                <button type="button" @click="setQuickAccount('wali')" :class="selectedQuickRole === 'wali' ? 'bg-[#D0E8F8] border-[#141416] ring-1 ring-[#141416]' : 'bg-white hover:bg-[#D0E8F8] border-[#E6E4DF]'" class="px-2 py-1.5 rounded-xl border text-[11px] font-bold text-[#141416] text-center transition-colors cursor-pointer">Wali</button>
+                                <button type="button" @click="setQuickAccount('kepsek')" :class="selectedQuickRole === 'kepsek' ? 'bg-[#FDE4C3] border-[#141416] ring-1 ring-[#141416]' : 'bg-white hover:bg-[#FDE4C3] border-[#E6E4DF]'" class="px-2 py-1.5 rounded-xl border text-[11px] font-bold text-[#141416] text-center transition-colors cursor-pointer">Kepsek</button>
+                                <button type="button" @click="setQuickAccount('admin')" :class="selectedQuickRole === 'admin' ? 'bg-[#E2D9F3] border-[#141416] ring-1 ring-[#141416]' : 'bg-white hover:bg-[#E2D9F3] border-[#E6E4DF]'" class="px-2 py-1.5 rounded-xl border text-[11px] font-bold text-[#141416] text-center transition-colors cursor-pointer">Admin</button>
                             </div>
                         </div>
                     </div>

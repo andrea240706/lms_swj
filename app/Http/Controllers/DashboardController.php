@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Auth\DemoRoleSwitchController;
 use App\Http\Resources\AssignmentResource;
 use App\Http\Resources\MaterialResource;
 use App\Http\Resources\MeetingVideoResource;
@@ -116,6 +117,7 @@ class DashboardController extends Controller
             'todayDayNum' => Carbon::now()->day,
             'initialAssignments' => $studentAssignmentsSummary,
             'currentUser' => $user,
+            'demoRoles' => DemoRoleSwitchController::availableDemoRoles(),
             'lmsData' => $lmsData,
             'guruCourses' => $guruCourses,
             'siswaCourses' => $siswaCourses,

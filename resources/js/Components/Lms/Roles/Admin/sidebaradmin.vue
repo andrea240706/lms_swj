@@ -206,7 +206,7 @@ const handleTabClick = (t) => {
             >
                 <LmsIcon name="user" className="w-4 h-4 shrink-0 text-subtext" />
                 <span v-if="!isCollapsed" class="truncate text-left">
-                    Ganti Role (Preview)
+                    Ganti Role Cepat
                 </span>
             </button>
         </div>
